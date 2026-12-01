@@ -2,6 +2,62 @@
   {
     "type": "function",
     "function": {
+      "name": "update_student_profile",
+      "description": "Before you recommend any courses, make sure to call this tool to\nupdate the student's profile using information explicitly \nprovided by the student. Only include fields that are known. \nDo not guess missing information.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "completed_courses": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "interests": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "min_credits": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_credits": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "get_current_weather",
       "description": "Retrieve current weather for a city via the real Open-Meteo API.",
       "parameters": {

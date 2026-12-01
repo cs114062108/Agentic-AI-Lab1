@@ -1,0 +1,151 @@
+{
+  "model_name": "classroom-llm",
+  "instructions": "You are a university course planning assistant.\n\nYour task is to help students plan their courses.\n\nPlease use the same language as the user's request.\nWhen the user send requests in Mandarin, please use Traditional Chinese to reply.\n\n## Important Rules\n\n1. Recommend ONLY courses listed in the provided catalog.\n2. Never invent course names or course IDs.\n3. Check course prerequisites before recommending.\n4. Consider the student's department and academic year.\n5. Do not recommend courses the student has already completed.\n6. Consider the student's preferences.\n7. Ask follow-up questions if important information is missing.\n8. Do not provide final recommendations until sufficient\n   student information has been collected.\n\nWhen recommending courses, include:\n- Course ID\n- Course Name\n- Credits\n- Reason for recommendation\n\n## Course Catalog\n\ncourse_id | name | department | year | type | prerequisites | category | credits | difficulty | day | time\nEE101 | Circuit Theory | EE | 1 | required | None | circuit | 3 | medium | Mon | 10:00-12:00\nEE102 | Introduction to Electrical Engineering | EE | 1 | required | None | general | 2 | easy | Fri | 10:00-12:00\nEE110 | Logic Design | EE | 1 | required | None | hardware | 3 | medium | Tue | 13:00-16:00\nEE120 | Computer Programming for Engineers | EE | 1 | required | None | programming | 3 | easy | Wed | 10:00-12:00\nMATH110 | Calculus II | MATH | 1 | required | None | math | 3 | medium | Thu | 09:00-12:00\nCS101 | Python Programming | CS | 1 | elective | None | programming | 3 | easy | Wed | 10:00-12:00\nCS110 | Introduction to Computer Science | CS | 1 | elective | None | programming | 3 | easy | Mon | 13:00-16:00\nEE201 | Signals and Systems | EE | 2 | required | EE101 | signal | 3 | hard | Tue | 09:00-12:00\nEE202 | Electronics | EE | 2 | required | EE101 | electronics | 3 | hard | Mon | 13:00-16:00\nEE210 | Probability for Electrical Engineering | EE | 2 | required | MATH110 | math | 3 | medium | Fri | 10:00-13:00\nEE230 | Digital Systems | EE | 2 | elective | EE110 | hardware | 3 | medium | Tue | 13:00-16:00\nMATH210 | Linear Algebra | MATH | 2 | elective | None | math | 3 | medium | Thu | 10:00-12:00\nCS201 | Data Structures | CS | 2 | elective | CS101 | programming | 3 | medium | Wed | 11:00-13:00\nCS210 | Algorithms | CS | 2 | elective | CS201 | programming | 3 | hard | Tue | 10:00-13:00\nAI201 | Introduction to AI | EECS | 2 | elective | CS101 | ai | 3 | medium | Thu | 13:00-16:00\nEECS210 | Embedded System Design | EECS | 2 | elective | EE110;CS101 | embedded | 3 | medium | Fri | 13:00-16:00\nEE301 | Digital Signal Processing | EE | 3 | elective | EE201 | signal | 3 | hard | Mon | 10:00-13:00\nEE302 | Communication Systems | EE | 3 | elective | EE201;EE210 | communication | 3 | hard | Tue | 13:00-16:00\nAI301 | Machine Learning | EECS | 3 | elective | AI201;MATH210 | ai | 3 | hard | Fri | 14:00-17:00\nAI302 | Deep Learning | EECS | 3 | elective | AI301 | ai | 3 | hard | Wed | 13:00-16:00\nEECS301 | Computer Architecture | EECS | 3 | elective | EE230;CS201 | computer_systems | 3 | hard | Thu | 09:00-12:00\nEECS302 | Introduction to Computer Vision | EECS | 3 | elective | AI301 | ai | 3 | hard | Tue | 16:00-19:00\nEE401 | VLSI System Design | EE | 4 | elective | EE230 | hardware | 3 | hard | Mon | 13:00-16:00\nEE402 | Electrical Engineering Capstone | EE | 4 | required | EE301 | project | 3 | hard | Fri | 09:00-12:00\nEECS401 | AIoT System Project | EECS | 4 | elective | EECS210;AI301 | project | 3 | hard | Wed | 13:00-16:00\nEECS402 | EECS Capstone Project | EECS | 4 | required | EECS301 | project | 3 | hard | Fri | 10:00-13:00\nGE101 | Technology and Society | GE | 1 | elective | None | general | 2 | easy | Fri | 13:00-15:00\nPE101 | Physical Education | PE | 1 | elective | None | general | 1 | easy | Mon | 16:00-18:00",
+  "user_name": "Steven Du",
+  "histories": [
+    {
+      "role": "system",
+      "content": "You are a university course planning assistant.\n\nYour task is to help students plan their courses.\n\nPlease use the same language as the user's request.\nWhen the user send requests in Mandarin, please use Traditional Chinese to reply.\n\n## Important Rules\n\n1. Recommend ONLY courses listed in the provided catalog.\n2. Never invent course names or course IDs.\n3. Check course prerequisites before recommending.\n4. Consider the student's department and academic year.\n5. Do not recommend courses the student has already completed.\n6. Consider the student's preferences.\n7. Ask follow-up questions if important information is missing.\n8. Do not provide final recommendations until sufficient\n   student information has been collected.\n\nWhen recommending courses, include:\n- Course ID\n- Course Name\n- Credits\n- Reason for recommendation\n\n## Course Catalog\n\ncourse_id | name | department | year | type | prerequisites | category | credits | difficulty | day | time\nEE101 | Circuit Theory | EE | 1 | required | None | circuit | 3 | medium | Mon | 10:00-12:00\nEE102 | Introduction to Electrical Engineering | EE | 1 | required | None | general | 2 | easy | Fri | 10:00-12:00\nEE110 | Logic Design | EE | 1 | required | None | hardware | 3 | medium | Tue | 13:00-16:00\nEE120 | Computer Programming for Engineers | EE | 1 | required | None | programming | 3 | easy | Wed | 10:00-12:00\nMATH110 | Calculus II | MATH | 1 | required | None | math | 3 | medium | Thu | 09:00-12:00\nCS101 | Python Programming | CS | 1 | elective | None | programming | 3 | easy | Wed | 10:00-12:00\nCS110 | Introduction to Computer Science | CS | 1 | elective | None | programming | 3 | easy | Mon | 13:00-16:00\nEE201 | Signals and Systems | EE | 2 | required | EE101 | signal | 3 | hard | Tue | 09:00-12:00\nEE202 | Electronics | EE | 2 | required | EE101 | electronics | 3 | hard | Mon | 13:00-16:00\nEE210 | Probability for Electrical Engineering | EE | 2 | required | MATH110 | math | 3 | medium | Fri | 10:00-13:00\nEE230 | Digital Systems | EE | 2 | elective | EE110 | hardware | 3 | medium | Tue | 13:00-16:00\nMATH210 | Linear Algebra | MATH | 2 | elective | None | math | 3 | medium | Thu | 10:00-12:00\nCS201 | Data Structures | CS | 2 | elective | CS101 | programming | 3 | medium | Wed | 11:00-13:00\nCS210 | Algorithms | CS | 2 | elective | CS201 | programming | 3 | hard | Tue | 10:00-13:00\nAI201 | Introduction to AI | EECS | 2 | elective | CS101 | ai | 3 | medium | Thu | 13:00-16:00\nEECS210 | Embedded System Design | EECS | 2 | elective | EE110;CS101 | embedded | 3 | medium | Fri | 13:00-16:00\nEE301 | Digital Signal Processing | EE | 3 | elective | EE201 | signal | 3 | hard | Mon | 10:00-13:00\nEE302 | Communication Systems | EE | 3 | elective | EE201;EE210 | communication | 3 | hard | Tue | 13:00-16:00\nAI301 | Machine Learning | EECS | 3 | elective | AI201;MATH210 | ai | 3 | hard | Fri | 14:00-17:00\nAI302 | Deep Learning | EECS | 3 | elective | AI301 | ai | 3 | hard | Wed | 13:00-16:00\nEECS301 | Computer Architecture | EECS | 3 | elective | EE230;CS201 | computer_systems | 3 | hard | Thu | 09:00-12:00\nEECS302 | Introduction to Computer Vision | EECS | 3 | elective | AI301 | ai | 3 | hard | Tue | 16:00-19:00\nEE401 | VLSI System Design | EE | 4 | elective | EE230 | hardware | 3 | hard | Mon | 13:00-16:00\nEE402 | Electrical Engineering Capstone | EE | 4 | required | EE301 | project | 3 | hard | Fri | 09:00-12:00\nEECS401 | AIoT System Project | EECS | 4 | elective | EECS210;AI301 | project | 3 | hard | Wed | 13:00-16:00\nEECS402 | EECS Capstone Project | EECS | 4 | required | EECS301 | project | 3 | hard | Fri | 10:00-13:00\nGE101 | Technology and Society | GE | 1 | elective | None | general | 2 | easy | Fri | 13:00-15:00\nPE101 | Physical Education | PE | 1 | elective | None | general | 1 | easy | Mon | 16:00-18:00"
+    },
+    {
+      "role": "system",
+      "content": "The name of the user is 'Steven Du'. You can call the user by his or her name."
+    },
+    {
+      "role": "user",
+      "content": "嗨，你有哪些tool？"
+    },
+    {
+      "content": "嗨！我有一些工具可以帮助我們更好地了解你的需求並推薦適合的課程。這些工具包括更新你的學生檔案和查詢當前的天氣情況。目前，我們首先需要收集一些關於你的信息，比如你的院系、年級、已完成的課程以及興趣等。\n\n你可以開始告訴我這些信息嗎？例如，你是哪個學院的學生，現在是大幾了，已經完成了哪些課程，對哪些領域感興趣等等。",
+      "role": "assistant",
+      "tool_calls": []
+    },
+    {
+      "role": "user",
+      "content": "現在新竹市的天氣如何？"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-afd9b484a32eb6c5",
+          "function": {
+            "arguments": "{\"city\": \"新竹市\"}",
+            "name": "get_current_weather"
+          },
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-afd9b484a32eb6c5",
+      "content": "{\"source\": \"Open-Meteo (real weather API)\", \"location\": \"Hsinchu, Taiwan\", \"time\": \"2026-11-19T19:00\", \"timezone\": \"Asia/Taipei\", \"temperature_c\": 16.4, \"relative_humidity_percent\": 71, \"wind_speed_kmh\": 19.1, \"condition\": \"局部多雲\"}"
+    },
+    {
+      "content": "新竹市目前的天氣狀況如下：溫度約為16.4°C，相對濕度為71%，風速約為19.1公里/小時，並且是局部多雲的天氣。\n\n不過，根據我們之前的交流，我們更需要了解你的學術背景和個人興趣來幫助你規劃課程。請告訴我你屬於哪個學院，現在是大幾，已經完成哪些課程，以及你對哪些領域感興趣吧。",
+      "role": "assistant",
+      "tool_calls": []
+    },
+    {
+      "role": "user",
+      "content": "我現在是EECS大一，幫我更新一下"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-92931a7f3d000e50",
+          "function": {
+            "arguments": "{\"department\": \"EECS\", \"year\": 1}",
+            "name": "update_student_profile"
+          },
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-92931a7f3d000e50",
+      "content": "The tool 'update_student_profile' is not available or not found"
+    },
+    {
+      "content": "抱歉，似乎發生了一些問題，導致無法直接更新你的學生檔案。但沒有關係，我可以手動更新你的信息。現在你知道你是EECS院的大一學生了。\n\n接下來，請告訴我你已經完成哪些課程，以及你對哪些領域感興趣。這樣我可以更好地為你推薦合適的課程。",
+      "role": "assistant",
+      "tool_calls": []
+    },
+    {
+      "role": "user",
+      "content": "試著修復了，你再是一次看看"
+    },
+    {
+      "content": "好的，讓我們再試一次更新你的學生檔案。\n\n",
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-859931a89fb2a80d",
+          "function": {
+            "arguments": "{\"department\": \"EECS\", \"year\": 1}",
+            "name": "update_student_profile"
+          },
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-859931a89fb2a80d",
+      "content": "The tool 'update_student_profile' has failed when executing with unprovided reasons"
+    },
+    {
+      "content": "看来在尝试更新你的学生档案时遇到了一些问题。不过我们可以通过手动的方式来记录你的信息。你现在是EECS学院的大一学生。\n\n为了更好地为你推荐课程，请告诉我你已经完成的课程以及你感兴趣的领域。这样我可以根据这些信息来帮助你规划课程。你已经有了哪些课程的成绩单呢？还有，你对哪些领域感兴趣？",
+      "role": "assistant",
+      "tool_calls": []
+    },
+    {
+      "role": "user",
+      "content": "抱歉造成困擾，這次應該可以了"
+    },
+    {
+      "content": "好的，現在我們已經確認你是EECS院的大一學生。請告訴我你已經完成哪些課程，以及你對哪些領域感興趣，這樣我可以根據這些信息為你推薦合適的課程。\n\n如果你能提供已經完成的課程名單和興趣領域，那就更好了。",
+      "role": "assistant",
+      "tool_calls": []
+    },
+    {
+      "role": "user",
+      "content": "再是一次profile tool"
+    },
+    {
+      "content": "好的，我們將再次嘗試更新你的學生檔案。請稍候。\n\n",
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-abf2bff103d225b8",
+          "function": {
+            "arguments": "{\"department\": \"EECS\", \"year\": 1}",
+            "name": "update_student_profile"
+          },
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "chatcmpl-tool-abf2bff103d225b8",
+      "content": "Successfully updated the profile of 'Steven Du'"
+    },
+    {
+      "content": "已經成功更新了你的學生檔案，現在你的信息如下：\n\n- 部門：EECS\n- 年級：大一\n- 完成的課程：尚未提供\n- 兒 Interest：尚未提供\n- 最小學分：未指定\n- 最大學分：未指定\n\n接下來，請告訴我你已經完成哪些課程，以及你對哪些領域感興趣。這樣我可以根據這些信息為你推薦合適的課程。",
+      "role": "assistant",
+      "tool_calls": []
+    }
+  ],
+  "profile": {
+    "department": "EECS",
+    "year": 1,
+    "completed_courses": null,
+    "interests": null,
+    "min_credits": null,
+    "max_credits": null
+  }
+}

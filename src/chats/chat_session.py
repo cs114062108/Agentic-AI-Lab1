@@ -114,23 +114,25 @@ class ChatSession:
         Do not guess missing information.
         """
         try:
-            prev = self.__student_profile.to_dict()
+            student_profile = self.__student_profile
+            
+            prev = student_profile.to_dict()
             
             if department is not None:
-                self.__student_profile.department = department
+                student_profile.department = department
             if year is not None:
-                self.__student_profile.year = year
+                student_profile.year = year
             if completed_courses is not None:
-                self.__student_profile.completed_courses = completed_courses.copy()
+                student_profile.completed_courses = completed_courses.copy()
             if interests is not None:
-                self.__student_profile.interests = interests.copy()
+                student_profile.interests = interests.copy()
                 
             if min_credits is not None:
-                self.__student_profile.min_credits = min_credits
+                student_profile.min_credits = min_credits
             if max_credits is not None:
-                self.__student_profile.max_credits = max_credits
+                student_profile.max_credits = max_credits
                 
-            now = self.__student_profile.to_dict()
+            now = student_profile.to_dict()
             updated = prev != now
             
             if updated:
@@ -165,6 +167,10 @@ class ChatSession:
         histories: list[ChatCompletionMessageParam]
     ) -> bool:
         
+        # Prepare prefills
+        prefills: dict[str, object] = {}
+        prefills["user_name"] = self.__user_name
+        
         tool_executed = False
         if message.tool_calls:
             histories.append(message.model_dump(exclude_none=True))
@@ -174,7 +180,7 @@ class ChatSession:
                 args_text = call.function.arguments
                 tools = self.get_additional_tools()
                 if self.__tool_box:
-                    succeeded, result = self.__tool_box.process_tool(name, args_text, additional_tools=tools)
+                    succeeded, result = self.__tool_box.process_tool(name, args_text, prefills=prefills)
                 else:
                     succeeded = False
                     result = "Sorry, the tool proccessor is currently unavailable now. Please report to the user."
@@ -280,7 +286,6 @@ class ChatSession:
             response_contents: list[str] = []
             
             for _ in range(max_tool_rounds + 1):
-                
                 response = self.__client.chat.completions.create(
                     model=self.__model_name,
                     messages=self._build_messages(histories),

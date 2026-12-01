@@ -66,14 +66,14 @@ def _get_json_type(annotation: type) -> ArgTypeInfo:
 
     return schema
 
-def generate_schema(func: ToolType) -> ChatCompletionToolUnionParam:
+def generate_schema(func: ToolType, name: str | None = None, prefills_list: list[str] | None = None) -> ChatCompletionToolUnionParam:
     schema: ChatCompletionToolUnionParam = {}
     schema["type"] = "function"
     
     sig = inspect.signature(func)
     
     func_info: FuncInfo = {}
-    func_info["name"] = func.__name__
+    func_info["name"] = name if name else func.__name__
     func_info["description"] = inspect.getdoc(func) or ""
     
     param_info: FuncParam = {}
@@ -85,6 +85,9 @@ def generate_schema(func: ToolType) -> ChatCompletionToolUnionParam:
     hints = get_type_hints(func)
 
     for name, param in sig.parameters.items():
+        if prefills_list and (name in prefills_list):
+            continue
+        
         annotation = hints.get(name, param.annotation)
 
         if annotation is inspect.Parameter.empty:

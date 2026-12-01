@@ -47,6 +47,7 @@ class Toolbox(ExtensionEngine[ToolType]):
     # --- Process Tools ---
     def process_tool(
         self, name: str, args_text: str, 
+        prefills: dict[str, object] = {},
         additional_tools: dict[str, ToolType] = {}
     ) -> tuple[bool, str]:
         """Processes registered tools and additional tools
@@ -83,7 +84,20 @@ class Toolbox(ExtensionEngine[ToolType]):
             Logger.info(f"[Tool] Processing tool '{name}'...")
             Logger.info(f"[Tool] {args_text}")
             try:
-                result = tool(**args)
+                if isinstance(tool, Tool) and tool.has_prefills():
+                    fills: dict[str, object] = {}
+                    for arg_name in tool.prefills_list:
+                        arg_object = prefills.get(arg_name)
+                        if arg_object is None:
+                            result = f"Sorry, script-prefilled object '{arg_name}' not satisfied"
+                            Logger.warning(f"[Tool Prefill] Tool '{name}': {result}")
+                            return (succeeded, result)
+                        fills[arg_name] = arg_object
+                    
+                    Logger.info(f"[Tool Prefill] Tool '{name}' prefills satisfied: {fills}")
+                    result = tool(**fills, **args)
+                else:
+                    result = tool(**args)
                 Logger.info(f"[Tool] Tool '{name}' execution completed")
                 succeeded = True
                 return (succeeded, result)
@@ -133,5 +147,13 @@ if __name__ == "__main__":
     print(f"tool_schemas: {TestToolbox.tool_schemas}")
     tool_schemas_text = json.dumps(TestToolbox.tool_schemas, indent=2, ensure_ascii=False)
     print(tool_schemas_text)
+    
+    print()
+    print("tool_prefills:")
+    tools_prefills: dict[str, list[str]] = {}
+    for tool_name, tool in TestToolbox.tools_dict.items():
+        tools_prefills[tool_name] = tool.prefills_list
+    tools_prefills_text = json.dumps(tools_prefills, indent=2, ensure_ascii=False)
+    print(tools_prefills_text)
     
     TestToolbox.save_tool_schemas()

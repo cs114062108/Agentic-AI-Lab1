@@ -62,7 +62,7 @@ def main() -> int:
                     histories_text = json.dumps(histories, indent=2, ensure_ascii=False)
                     print(histories_text)
                 elif check_command(message, "profile"):
-                    profile = AgentService.get_user_profile(user_name)
+                    profile = AgentService.get_user_profile_data(user_name)
                     print(f"{CYAN}Profile Retrieved:{RESET}")
                     profile_text = json.dumps(profile, indent=2, ensure_ascii=False)
                     print(profile_text)

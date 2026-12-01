@@ -7,11 +7,16 @@ from openai.types import ChatModel
 
 import os
 import json
+from dotenv import load_dotenv
 
 from src.utils import Logger, RESULTS_DIR, load_instructions, load_courses, courses_as_text
 from src.chats import ChatSession
 from src.utils.definition import StudentProfile, ProfileData
 from src.core.agent_toolbox import Toolbox
+
+from src.core.services import profile_manager
+
+load_dotenv()
 
 class AIService:
     __client: OpenAI | None
@@ -157,7 +162,7 @@ class AIService:
         Logger.info(f"No recent chat histories found for user '{user_name}'")
         return []
     
-    def get_user_profile(self, user_name: str) -> ProfileData:
+    def get_user_profile_data(self, user_name: str) -> ProfileData:
         if user_name in self.__student_profiles:
             return self.__student_profiles[user_name].to_dict()
         
@@ -184,7 +189,7 @@ class AIService:
         dat["user_name"] = user_name
         dat["histories"] = histories
         
-        profile = self.__student_profiles.get(user_name)
+        profile = profile_manager.get_profile(user_name)
         profile_dat: ProfileData = {}
         if profile:
             profile_dat = profile.to_dict()
@@ -213,9 +218,7 @@ class AIService:
         
         self.__session_histories = session_histories
         
-        profile_dats: dict[str, ProfileData] = {}
-        for user_name, profile in self.__student_profiles.items():
-            profile_dats[user_name] = profile.to_dict()
+        profile_dats: dict[str, ProfileData] = profile_manager.get_all_profile_datas()
         dat["profiles"] = profile_dats
         
         json_path = RESULTS_DIR / "histories.json"
@@ -234,10 +237,20 @@ class AIService:
         self.__session_histories = dat.get("histories", {})
         
         profile_dats: dict[str, ProfileData] = dat.get("profiles", {})
-        self.__student_profiles = {
-            user_name: StudentProfile.from_dict(profile_dat)
-            for user_name, profile_dat in profile_dats.items()
-        }
+        self.__student_profiles.clear()
+        profile_manager.load_in_profile_dats(profile_dats)
+        self.__student_profiles = profile_manager.student_profiles
+    
+    # -- Test --
+    def print_available_models(self):
+        available_models = sorted(m.id for m in self.__client.models.list().data)
+        print("Available models:")
+        for name in available_models:
+            print(" -", name)
 
 
 AgentService = AIService()
+
+
+if __name__ == "__main__":
+    AgentService.print_available_models()
