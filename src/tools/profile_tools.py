@@ -6,6 +6,10 @@ from src.extension import ToolCog
 from src.utils import Logger
 from src.core.services import profile_manager
 
+import json
+from copy import deepcopy
+from src.utils.definition import StudentProfile
+
 cog = ToolCog("profile_tool_cog")
 
 @cog.tool(prefills=["user_name"])
@@ -52,17 +56,41 @@ def update_student_profile(
         updated = prev != now
         
         if updated:
-            result = f"Successfully updated the profile of '{user_name}'"
+            result = (
+                f"Successfully updated the profile of '{user_name}'. "
+                f"Current profile: {json.dumps(now, ensure_ascii=False)}. "
+                f"Remaining missing fields: {student_profile.missing_fields()}"
+            )
         else:
             result = f"Nothing is updated for '{user_name}'"
         
-        Logger.info("[Profile] " + result)
+        Logger.info("[Profile Tool] " + result)
         return result
     except Exception as err:
         result = f"Failed editing the profile of '{user_name}'"
-        Logger.warning("[Profile]" + result)
-        Logger.warning(f"[Profile] {err.__class__.__name__}: {err}")
+        Logger.warning("[Profile Tool]" + result)
+        Logger.warning(f"[Profile Tool] {err.__class__.__name__}: {err}")
         return result
+
+@update_student_profile.snapshotter
+def snap_shot_student_profile(user_name: str) -> StudentProfile | None:
+    profile = profile_manager.get_profile(user_name)
+    return deepcopy(profile) if profile is not None else None
+
+@update_student_profile.restorer
+def restore_student_profile(snapshot: StudentProfile | None, user_name: str):
+    if snapshot is None:
+        return
+    current_profile = profile_manager.get_profile(user_name)
+    if current_profile is not None:
+        # Preserve object identity in profile_manager
+        for field in snapshot.__dataclass_fields__:
+            setattr(
+                current_profile,
+                field,
+                deepcopy(getattr(snapshot, field))
+            )
+
 
 # -- Setup --
 def setup(engine: ExtensionEngine):

@@ -20,7 +20,7 @@ class ExtensionEngine(Generic[TOOL_T]):
     Base class that load in extensions with tools in it
     """
     __extensions: dict[str, types.ModuleType]
-    __cogs: dict[str, ToolCog]
+    __cogs: dict[str, ToolCog[TOOL_T]]
     tools: list[Tool[TOOL_T]]
     tools_dict: dict[str, Tool[TOOL_T]]
     tool_names: list[str]

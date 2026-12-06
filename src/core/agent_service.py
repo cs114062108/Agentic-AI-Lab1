@@ -88,7 +88,7 @@ class AIService:
                 Logger.info(f"Previous history for user '{user_name}' found.")
             
             # Pass profile to session
-            profile = self.__student_profiles.setdefault(user_name, StudentProfile())
+            profile = profile_manager.get_or_create_user_profile(user_name)
             
             new_chat = ChatSession(
                 self.__client, self.__model_name, 
@@ -108,7 +108,7 @@ class AIService:
     def chat_engage(self, user_name: str, prompt: str, auto_save = True) -> str:
         chat_session = self.get_chat_session(user_name)
         respond = chat_session.send_chat(prompt)
-        if respond:
+        if respond is not None:
             if auto_save:
                 self.save_all_histories()
             return respond
@@ -211,12 +211,9 @@ class AIService:
         dat["model_name"] = self.__model_name
         dat["instructions"] = self.__instructions
         
-        session_histories: dict[str, list[ChatCompletionMessageParam]] = {}
         for user_name, chat_session in self.__chat_sessions.items():
-            session_histories[user_name] = chat_session.histories
-        dat["histories"] = session_histories
-        
-        self.__session_histories = session_histories
+            self.__session_histories[user_name] = chat_session.histories
+        dat["histories"] = self.__session_histories
         
         profile_dats: dict[str, ProfileData] = profile_manager.get_all_profile_datas()
         dat["profiles"] = profile_dats

@@ -15,6 +15,7 @@ TOOL_T = TypeVar('TOOL_T')
 
 class Tool(Generic[TOOL_T]):
     __func: TOOL_T
+    __snapshot_func: Callable | Coroutine | None
     __restore_func: Callable | Coroutine | None
     __schema: ChatCompletionToolUnionParam
     __prefills_list: list[str] | None
@@ -33,7 +34,8 @@ class Tool(Generic[TOOL_T]):
         # Prefills
         self.__prefills_list = prefills_list.copy() if prefills_list else None
         
-        # Restore
+        # Snapshot & Restore
+        self.__snapshot_func = None
         self.__restore_func = None
         
         # Schemas
@@ -43,6 +45,7 @@ class Tool(Generic[TOOL_T]):
     def schema(self) -> ChatCompletionToolUnionParam:
         return self.__schema.copy()
     
+    # --- Prefills ---
     @property
     def prefills_list(self) -> list[str] | None:
         if self.__prefills_list is not None:
@@ -50,25 +53,37 @@ class Tool(Generic[TOOL_T]):
         return None
     
     def has_prefills(self) -> bool:
-        if self.prefills_list is None:
-            return False
-        
-        if self.prefills_list == []:
-            return False
-        
-        return True
-    
+        return bool(self.__prefills_list)
+
+    # --- Call ---
     def __call__(self, *args, **kwargs) -> str:
         return self.__func(*args, **kwargs)
     
     async def __await__(self):
         pass
     
-    def restorer(self, func: Callable | Coroutine):
-        """Decorator that adds a function as the tool's restorer"""
-        self.__restore_func = func
-        
+    # --- Snapshot & Restorer Decorators ---
+    def snapshotter(self, func: Callable | Coroutine):
+        """Decorator that registers a function to capture state snapshot before tool execution"""
+        self.__snapshot_func = func
         return func
+
+    def restorer(self, func: Callable | Coroutine):
+        """Decorator that registers a function to restore state from a snapshot"""
+        self.__restore_func = func
+        return func
+
+    def has_restorer(self) -> bool:
+        return (self.__snapshot_func is not None) and (self.__restore_func is not None)
+
+    def take_snapshot(self, **prefills) -> object:
+        if self.__snapshot_func is None:
+            return None
+        return self.__snapshot_func(**prefills)
+
+    def restore(self, snapshot: object, **prefills):
+        if self.__restore_func is not None:
+            self.__restore_func(snapshot, **prefills)
     
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}('{self.name}')"
@@ -121,3 +136,11 @@ class ToolCog(Generic[TOOL_T]):
         print(f"Cog tools: {self.tools}")
         schemas_text = json.dumps(self.tool_schemas, indent=2, ensure_ascii=False)
         print(f"Cog tool schemas:\n{schemas_text}")
+        print()
+        print("Prefills:")
+        for tool in self.tools:
+            print(f"Tool '{tool.name}'")
+            print(f"\t Has prefills: {tool.has_prefills()}")
+            if tool.has_prefills():
+                print(f"\t Prefills: {tool.prefills_list}")
+            print(f"\t Has restorer: {tool.has_restorer()}")

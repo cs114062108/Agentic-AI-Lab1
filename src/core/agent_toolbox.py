@@ -39,16 +39,56 @@ class Toolbox(ExtensionEngine[ToolType]):
                 Logger.info(f"Loading tool extention: {extension}")
                 self.load_extension(extension)
                 count += 1
-            except Exception as e:
-                Logger.warning(f"Error loading '{extension}' tool: {e}")
+            except Exception as err:
+                Logger.warning(f"Error loading '{extension}' tool: {err}")
         Logger.info(f"Loaded {count}/{len(self.initial_extensions)} tool files")
         Logger.info(f"Found {len(self.tools)} tools: {list(self.tools_dict.keys())}")
+
+    def _resolve_prefills(self, tool: Tool[ToolType], prefills: dict[str, object]) -> dict[str, object]:
+        """Extract required prefill arguments for a specific tool."""
+        fills: dict[str, object] = {}
+        if tool.has_prefills() and tool.prefills_list:
+            for arg_name in tool.prefills_list:
+                arg_object = prefills.get(arg_name)
+                if arg_object is None:
+                    raise ValueError(f"script-prefilled object '{arg_name}' not satisfied")
+                fills[arg_name] = arg_object
+        return fills
+
+    # --- Snapshot & Restore Management ---
+    def take_snapshots(self, prefills: dict[str, object] | None = None) -> dict[str, Any]:
+        """Take state snapshots for all tools that register a snapshotter & restorer."""
+        prefills = prefills or {}
+        snapshots: dict[str, Any] = {}
+        
+        for name, tool in self.tools_dict.items():
+            if isinstance(tool, Tool) and tool.has_restorer():
+                try:
+                    fills = self._resolve_prefills(tool, prefills)
+                    snapshots[name] = tool.take_snapshot(**fills)
+                except Exception as err:
+                    Logger.warning(f"[Toolbox Snapshot] Failed taking snapshot for '{name}': {err}")
+        return snapshots
+
+    def restore_snapshots(self, snapshots: dict[str, object], prefills: dict[str, object] | None = None):
+        """Restore states from snapshots for all recorded tools."""
+        prefills = prefills or {}
+        
+        for name, snapshot in snapshots.items():
+            tool = self.tools_dict.get(name)
+            if isinstance(tool, Tool) and tool.has_restorer():
+                try:
+                    fills = self._resolve_prefills(tool, prefills)
+                    tool.restore(snapshot, **fills)
+                    Logger.info(f"[Toolbox Restore] Successfully restored state for tool '{name}'")
+                except Exception as err:
+                    Logger.warning(f"[Toolbox Restore] Failed restoring state for '{name}': {err}")
     
     # --- Process Tools ---
     def process_tool(
         self, name: str, args_text: str, 
-        prefills: dict[str, object] = {},
-        additional_tools: dict[str, ToolType] = {}
+        prefills: dict[str, object] | None = None,
+        additional_tools: dict[str, ToolType] | None = None
     ) -> tuple[bool, str]:
         """Processes registered tools and additional tools
 
@@ -63,6 +103,8 @@ class Toolbox(ExtensionEngine[ToolType]):
         """
         succeeded = False
         result = ""
+        prefills = prefills or {}
+        additional_tools = additional_tools or {}
         
         try:
             args: dict[str, object] = json.loads(args_text)
@@ -85,14 +127,12 @@ class Toolbox(ExtensionEngine[ToolType]):
             Logger.info(f"[Tool] {args_text}")
             try:
                 if isinstance(tool, Tool) and tool.has_prefills():
-                    fills: dict[str, object] = {}
-                    for arg_name in tool.prefills_list:
-                        arg_object = prefills.get(arg_name)
-                        if arg_object is None:
-                            result = f"Sorry, script-prefilled object '{arg_name}' not satisfied"
-                            Logger.warning(f"[Tool Prefill] Tool '{name}': {result}")
-                            return (succeeded, result)
-                        fills[arg_name] = arg_object
+                    try:
+                        fills = self._resolve_prefills(tool, prefills)
+                    except ValueError as verr:
+                        result = f"Sorry, {verr}"
+                        Logger.warning(f"[Tool Prefill] Tool '{name}': {result}")
+                        return (succeeded, result)
                     
                     Logger.info(f"[Tool Prefill] Tool '{name}' prefills satisfied: {fills}")
                     result = tool(**fills, **args)
