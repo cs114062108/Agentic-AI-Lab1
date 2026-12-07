@@ -10,6 +10,7 @@ scp -r ./examples/*.py agent:~/$lab_dir/
 
 scp -r ./*.py agent:~/$lab_dir/
 scp -r ./src/*.py agent:~/$lab_dir/src/
+scp -r ./src/data/*.py agent:~/$lab_dir/src/data/
 scp -r ./src/chats/*.py agent:~/$lab_dir/src/chats/
 scp -r ./src/core/*.py agent:~/$lab_dir/src/core/
 scp -r ./src/core/managers/*.py agent:~/$lab_dir/src/core/managers/

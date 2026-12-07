@@ -7,16 +7,14 @@ from openai.types import ChatModel
 
 import os
 import json
-from dotenv import load_dotenv
 
+from src.data.api import *
 from src.utils import Logger, RESULTS_DIR, load_instructions, load_courses, courses_as_text
 from src.chats import ChatSession
-from src.utils.definition import StudentProfile, ProfileData
+from src.utils.definition import StudentProfile, ProfileData, ConversationMode
 from src.core.agent_toolbox import Toolbox
 
 from src.core.services import profile_manager
-
-load_dotenv()
 
 class AIService:
     __client: OpenAI | None
@@ -26,14 +24,13 @@ class AIService:
     
     __toolbox: Toolbox
     
-    __student_profiles: dict[str, StudentProfile]
     __session_histories: dict[str, list[ChatCompletionMessageParam]]
     
     __tool_schemas: list[ChatCompletionToolUnionParam]
     
     def __init__(self):
         self.__chat_sessions = {}
-        self.__model_name = os.getenv("LLM_MODEL", "qwen2.5:3b")
+        self.__model_name = LLM_MODEL or "qwen2.5:3b"
         
         Logger.info(f"Initializing with model name {self.__model_name}")
         
@@ -49,9 +46,6 @@ class AIService:
         
         self.__instructions = instructions
         
-        # Profiles
-        self.__student_profiles = {}
-        
         # Histories
         self.__session_histories = {}
         self.load_all_histories()
@@ -62,9 +56,7 @@ class AIService:
         self.__tool_schemas = self.__toolbox.tool_schemas
         
         try:
-            base_url = os.getenv(
-                "LLM_BASE_URL", "http://127.0.0.1:8000/v1"
-            )
+            base_url = LLM_BASE_URL or "http://127.0.0.1:8000/v1"
             Logger.info(f"LLM Base URL: {base_url}")
             api_key = os.getenv("LLM_API_KEY", "classroom-internal")
             timeout = float(os.getenv("LLM_TIMEOUT", "120"))
@@ -80,34 +72,60 @@ class AIService:
             Logger.warning(f"{err.__class__.__name__}: {err}")
             self.__client = None
     
+    def _build_student_state_prompt(self, user_id: str) -> str:
+        """State provider callback injected into ChatSession."""
+        profile = profile_manager.get_or_create_user_profile(user_id)
+        mode: ConversationMode = "planning" if profile.is_ready else "gathering"
+        profile_data = json.dumps(profile.to_dict(), ensure_ascii=False)
+
+        if mode == "gathering":
+            state_instruction = (
+                f"CONVERSATION MODE: {mode}\n"
+                "Collect the missing student information through conversation. "
+                "Use update_student_profile when the student provides information. "
+                "Do not recommend courses yet. "
+                f"Missing fields: {profile.missing_fields()}"
+            )
+        else:
+            state_instruction = (
+                f"CONVERSATION MODE: {mode}\n"
+                "The student profile is complete. You may now search and "
+                "recommend courses using the available tools."
+            )
+
+        Logger.info(f"CONVERSATION MODE: {mode}")
+        return f"{state_instruction}\nCurrent student profile: {profile_data}"
+    
     # --- Chat Engage API ---
-    def get_chat_session(self, user_name: str) -> ChatSession:
-        if user_name not in self.__chat_sessions:
-            prev_histories = self.__session_histories.get(user_name, [])
+    def get_chat_session(self, user_id: str, user_name: str | None = None) -> ChatSession:
+        if user_id not in self.__chat_sessions:
+            prev_histories = self.__session_histories.get(user_id, [])
             if prev_histories:
-                Logger.info(f"Previous history for user '{user_name}' found.")
+                Logger.info(f"Previous history for user '{user_id}' found.")
             
             # Pass profile to session
-            profile = profile_manager.get_or_create_user_profile(user_name)
+            # Ensure profile exists in profile_manager
+            profile = profile_manager.get_or_create_user_profile(user_id)
             
             new_chat = ChatSession(
                 self.__client, self.__model_name, 
                 instructions=self.__instructions, 
                 user_name=user_name,
+                user_id=user_id,
                 histories=prev_histories,
                 tool_schemas=self.__tool_schemas,
-                student_profile=profile
+                state_provider=self._build_student_state_prompt
             )
             new_chat.pass_service(self, toolbox=self.__toolbox)
             
-            self.__chat_sessions[user_name] = new_chat
-            Logger.info(f"Created new chat session for user '{user_name}' with model [{self.__model_name}].")
+            self.__chat_sessions[user_id] = new_chat
+            Logger.info(f"Created new chat session for user '{user_id}' with model [{self.__model_name}].")
         
-        return self.__chat_sessions[user_name]
+        return self.__chat_sessions[user_id]
     
-    def chat_engage(self, user_name: str, prompt: str, auto_save = True) -> str:
-        chat_session = self.get_chat_session(user_name)
-        respond = chat_session.send_chat(prompt)
+    def chat_engage(self, user_id: str, prompt: str, auto_save = True, user_name: str | None = None) -> str:
+        chat_session = self.get_chat_session(user_id, user_name)
+        respond = chat_session.send_chat(prompt, user_name)
         if respond is not None:
             if auto_save:
                 self.save_all_histories()
@@ -115,33 +133,34 @@ class AIService:
         else:
             return "❌ Some error occured when calling the AI. Please check the log message."
     
-    def reset_user(self, user_name: str, auto_save = True):
-        self.clear_chat_histories(user_name, auto_save=False)
+    def reset_user(self, user_id: str, auto_save = True):
+        self.clear_chat_histories(user_id, auto_save=False)
         
-        if user_name in self.__student_profiles:
-            self.__student_profiles[user_name].reset()
-            Logger.info(f"Profile reseted for user '{user_name}'")
+        profile = profile_manager.get_profile(user_id)
+        if profile is not None:
+            profile.reset()
+            Logger.info(f"Profile reseted for user '{user_id}'")
         
         if auto_save:
             self.save_all_histories()
     
-    def clear_chat_histories(self, user_name: str, auto_save = True) -> bool:
-        if user_name in self.__chat_sessions:
-            cleared = self.__chat_sessions[user_name].clear()
+    def clear_chat_histories(self, user_id: str, auto_save = True) -> bool:
+        if user_id in self.__chat_sessions:
+            cleared = self.__chat_sessions[user_id].clear()
             if cleared:
-                Logger.info(f"Chat session cleared for user '{user_name}'")
+                Logger.info(f"Chat session cleared for user '{user_id}'")
             else:
-                Logger.info(f"Chat session for user '{user_name}' is empty")
+                Logger.info(f"Chat session for user '{user_id}' is empty")
             
             if auto_save:
                 self.save_all_histories()
                 
             return cleared
         
-        if user_name in self.__session_histories:
+        if user_id in self.__session_histories:
             cleared = False
-            if self.__session_histories[user_name]:
-                self.__session_histories[user_name].clear()
+            if self.__session_histories[user_id]:
+                self.__session_histories[user_id].clear()
                 cleared = True
             
             if auto_save:
@@ -152,25 +171,21 @@ class AIService:
         return False
     
     # --- Chat History ---
-    def get_chat_histories(self, user_name: str) -> list[ChatCompletionMessageParam]:
-        if user_name in self.__chat_sessions:
-            return self.__chat_sessions[user_name].histories
+    def get_chat_histories(self, user_id: str) -> list[ChatCompletionMessageParam]:
+        if user_id in self.__chat_sessions:
+            return self.__chat_sessions[user_id].histories
         
-        if user_name in self.__session_histories:
-            return self.__session_histories[user_name]
+        if user_id in self.__session_histories:
+            return self.__session_histories[user_id]
         
-        Logger.info(f"No recent chat histories found for user '{user_name}'")
+        Logger.info(f"No recent chat histories found for user '{user_id}'")
         return []
     
-    def get_user_profile_data(self, user_name: str) -> ProfileData:
-        if user_name in self.__student_profiles:
-            return self.__student_profiles[user_name].to_dict()
-        
-        Logger.info(f"No profile found for user '{user_name}'")
-        return {}
+    def get_user_profile_data(self, user_id: str) -> ProfileData:
+        return profile_manager.get_user_profile_data(user_id)
     
     # --- Save to json file and load ---
-    def save_chat_histories(self, user_name: str, file_name: str):
+    def save_chat_histories(self, user_id: str, file_name: str):
         if not file_name:
             Logger.warning("File name is empty")
             return
@@ -178,30 +193,30 @@ class AIService:
         if not file_name.endswith(".json"):
             file_name += ".json"
         
-        histories = self.get_chat_histories(user_name)
+        histories = self.get_chat_histories(user_id)
         if not histories:
-            Logger.info(f"Chat history for user '{user_name}' is empty or not found, don't save")
+            Logger.info(f"Chat history for user '{user_id}' is empty or not found, don't save")
             return
         
         dat: dict[str, object] = {}
         dat["model_name"] = self.__model_name
         dat["instructions"] = self.__instructions
-        dat["user_name"] = user_name
+        dat["user_id"] = user_id
         dat["histories"] = histories
         
-        profile = profile_manager.get_profile(user_name)
+        profile = profile_manager.get_profile(user_id)
         profile_dat: ProfileData = {}
         if profile:
             profile_dat = profile.to_dict()
         else:
-            Logger.info(f"No profile for user '{user_name}'")
+            Logger.info(f"No profile for user '{user_id}'")
         dat["profile"] = profile_dat
         
         json_path = RESULTS_DIR / file_name
         try:
             with json_path.open("w", encoding="utf-8") as file:
                 json.dump(dat, file, indent=2, ensure_ascii=False)
-            Logger.info(f"Chat history for user '{user_name}' with model [{self.__model_name}] saved to file '{file_name}'")
+            Logger.info(f"Chat history for user '{user_id}' with model [{self.__model_name}] saved to file '{file_name}'")
         except Exception as err:
             Logger.warning(f"Failed saving the exported history & profile")
             Logger.warning(f"{err.__class__.__name__}: {err}")
@@ -211,8 +226,8 @@ class AIService:
         dat["model_name"] = self.__model_name
         dat["instructions"] = self.__instructions
         
-        for user_name, chat_session in self.__chat_sessions.items():
-            self.__session_histories[user_name] = chat_session.histories
+        for user_id, chat_session in self.__chat_sessions.items():
+            self.__session_histories[user_id] = chat_session.histories
         dat["histories"] = self.__session_histories
         
         profile_dats: dict[str, ProfileData] = profile_manager.get_all_profile_datas()
@@ -234,9 +249,7 @@ class AIService:
         self.__session_histories = dat.get("histories", {})
         
         profile_dats: dict[str, ProfileData] = dat.get("profiles", {})
-        self.__student_profiles.clear()
         profile_manager.load_in_profile_dats(profile_dats)
-        self.__student_profiles = profile_manager.student_profiles
     
     # -- Test --
     def print_available_models(self):

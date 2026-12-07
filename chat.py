@@ -5,9 +5,10 @@ from typing import Callable
 from src.core.agent_service import AgentService
 from src.utils import Logger
 
-from dotenv import load_dotenv
 import os
 import json
+
+from src.data.api import *
 
 # ANSI color codes
 _COLORS = {
@@ -25,13 +26,11 @@ YELLOW = _COLORS["YELLOW"]
 RED = _COLORS["RED"]
 BLUE = _COLORS["BLUE"]
 
-load_dotenv()
-
 def main() -> int:
     Logger.info("---Start Test---")
 
     test_user_name = "Test User"
-    user_name = os.getenv("USER_NAME", "")
+    user_name = USER_NAME or ""
     
     another = False
     if user_name:
@@ -84,7 +83,7 @@ def main() -> int:
                         f"{RED}The {BLUE}command {YELLOW}'{splited[0] if splited else message}' {RED}is not defined!{RESET}"
                     )
             else:
-                response = AgentService.chat_engage(user_name, message)
+                response = AgentService.chat_engage(user_id=user_name, prompt=message, user_name=user_name)
                 print(response)
         Logger.info("---Test End---")
     except (KeyboardInterrupt, EOFError):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable, TypeAlias
 from copy import deepcopy
 
 from openai import OpenAI
@@ -10,7 +10,7 @@ from openai.types.chat import ChatCompletionMessage
 from openai.types.chat import ChatCompletionToolUnionParam
 from openai.types import ChatModel
 
-from src.utils.definition import StudentProfile, ConversationMode, ToolType
+from src.utils.definition import ConversationMode, ToolType
 from src.utils.tool_utils import generate_schema
 
 from src.utils import Logger
@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from src.core.agent_service import AIService
     from src.core.agent_toolbox import Toolbox
 
+StateProvider: TypeAlias = Callable[[str], str | None]
+
 class ChatSession:
     __service: AIService | None
     __tool_box: Toolbox | None
@@ -26,21 +28,23 @@ class ChatSession:
     __client: OpenAI
     __model_name: ChatModel | str
     __instructions: str | None = None
-    __user_name: str | None = None
     __init_histories: list[ChatCompletionMessageParam]
     __histories: list[ChatCompletionMessageParam]
     
-    __student_profile: StudentProfile
-    
     __tool_schemas: list[ChatCompletionToolUnionParam]
+    __state_provider: StateProvider | None
+    
+    __user_id: str | None = None
+    __user_name: str | None = None
     
     def __init__(
         self, client: OpenAI, model_name: ChatModel | str, 
         instructions: str | None = None, 
+        user_id: str | None = None,
         user_name: str | None = None,
         histories: list[ChatCompletionMessageParam] | None = None,
         tool_schemas: list[ChatCompletionToolUnionParam] | None = None,
-        student_profile: StudentProfile | None = None
+        state_provider: StateProvider | None = None
     ):
         # Service & Toolbox
         self.__service = None
@@ -51,13 +55,14 @@ class ChatSession:
         self.__model_name = model_name
         self.__instructions = instructions
         
+        # User name & id
         self.__user_name = user_name
         
         # Tool Schemas
         self.__tool_schemas = list(tool_schemas) if tool_schemas is not None else []
         
-        # Student Profile
-        self.__student_profile = student_profile if student_profile is not None else StudentProfile()
+        # Dynamic State Provider
+        self.__state_provider = state_provider
         
         # Histories
         self.__init_histories = []
@@ -67,7 +72,7 @@ class ChatSession:
         if not self.__histories:
             Logger.info(f"Initializing chat session history for user '{user_name}'")
             self.__histories.extend(self.__init_histories)
-
+    
     def _get_init_histories(self) -> list[ChatCompletionMessageParam]:
         init_histories = []
         if self.__instructions:
@@ -88,15 +93,15 @@ class ChatSession:
     def set_model_name(self, model_name: ChatModel | str):
         self.__model_name = model_name
     
-    @property
-    def student_profile(self) -> StudentProfile:
-        return self.__student_profile
-    
-    def get_conversation_mode(self) -> ConversationMode:
-        if self.__student_profile.is_ready:
-            return "planning"
+    def set_user_name(self, user_name: str | None = None):
+        modified = False
+        if user_name:
+            modified = user_name != self.__user_name
+            self.__user_name = user_name
         
-        return "gathering"
+        if modified:
+            Logger.info(f"User name has changed to '{user_name}'")
+        return modified
     
     @property
     def histories(self) -> list[ChatCompletionMessageParam]:
@@ -107,6 +112,7 @@ class ChatSession:
         prefills: dict[str, object] = {}
         if self.__user_name is not None:
             prefills["user_name"] = self.__user_name
+            prefills["user_id"] = self.__user_id
         return prefills
 
     def handle_tool_call(
@@ -140,54 +146,28 @@ class ChatSession:
         self,
         histories: list[ChatCompletionMessageParam]
     ) -> list[ChatCompletionMessageParam]:
-
         messages = histories.copy()
 
-        mode = self.get_conversation_mode()
-        profile_data = json.dumps(
-            self.__student_profile.to_dict(),
-            ensure_ascii=False
-        )
-
-        if mode == "gathering":
-            state_instruction = (
-                f"CONVERSATION MODE: {mode}\n"
-                "Collect the missing student information through conversation. "
-                "Use update_student_profile when the student provides information. "
-                "Do not recommend courses yet. "
-                f"Missing fields: {self.__student_profile.missing_fields()}"
-            )
-        else:
-            state_instruction = (
-                f"CONVERSATION MODE: {mode}\n"
-                "The student profile is complete. You may now search and "
-                "recommend courses using the available tools."
-            )
-
-        state_message: ChatCompletionMessageParam = {
-            "role": "system",
-            "content": (
-                f"{state_instruction}\n"
-                f"Current student profile: {profile_data}"
-            )
-        }
-
-        Logger.info(f"CONVERSATION MODE: {mode}")
-        
-        # Place dynamic state before the conversation content to avoid the cumulative repetition of system messages in each turn.
-        insert_at = next(
-            (
-                i for i, message in enumerate(messages)
-                if message.get("role") != "system"
-            ),
-            len(messages)
-        )
-
-        messages.insert(insert_at, state_message)
+        # Dynamically inject domain state from external provider
+        if self.__state_provider and self.__user_id:
+            state_prompt = self.__state_provider(self.__user_id)
+            if state_prompt:
+                state_message: ChatCompletionMessageParam = {
+                    "role": "system",
+                    "content": state_prompt
+                }
+                insert_at = next(
+                    (
+                        i for i, message in enumerate(messages)
+                        if message.get("role") != "system"
+                    ),
+                    len(messages)
+                )
+                messages.insert(insert_at, state_message)
 
         return messages
     
-    def send_chat(self, prompt: str) -> str | None:
+    def send_chat(self, prompt: str, new_user_name: str | None = None) -> str | None:
         """Engage chat with the AI in a continuous chat session
 
         Args:
@@ -196,6 +176,11 @@ class ChatSession:
         Returns:
             str | None: The chat response text if success, else None
         """
+        # User name
+        name_modified = self.set_user_name(new_user_name)
+        if name_modified:
+            self.__histories.append({"role": "system", "content": f"Note that the name of the user has changed to '{new_user_name}'."})
+        
         # Make a copy of the histories when prompting
         histories = self.__histories.copy()
         histories.append({"role": "user", "content": prompt})
@@ -219,6 +204,7 @@ class ChatSession:
                     messages=self._build_messages(histories),
                     temperature=0.3,
                     max_tokens=2048,
+                    extra_body={"chat_template_kwargs": {"enable_thinking": False}},
                     stream=False,
                     tools=self.__tool_schemas, tool_choice="auto"
                 )
