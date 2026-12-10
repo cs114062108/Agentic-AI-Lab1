@@ -123,9 +123,19 @@ class AIService:
         
         return self.__chat_sessions[user_id]
     
-    def chat_engage(self, user_id: str, prompt: str, auto_save = True, user_name: str | None = None) -> str:
+    def chat_engage_sync(self, user_id: str, prompt: str, auto_save = True, user_name: str | None = None) -> str:
         chat_session = self.get_chat_session(user_id, user_name)
-        respond = chat_session.send_chat(prompt, user_name)
+        respond = chat_session.send_chat_sync(prompt, user_name)
+        if respond is not None:
+            if auto_save:
+                self.save_all_histories()
+            return respond
+        else:
+            return "❌ Some error occured when calling the AI. Please check the log message."
+    
+    async def chat_engage_sync(self, user_id: str, prompt: str, auto_save = True, user_name: str | None = None) -> str:
+        chat_session = self.get_chat_session(user_id, user_name)
+        respond = await chat_session.send_chat(prompt, user_name)
         if respond is not None:
             if auto_save:
                 self.save_all_histories()

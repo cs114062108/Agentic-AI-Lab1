@@ -157,6 +157,7 @@ class Toolbox(ExtensionEngine[ToolType]):
                 # Capture snapshot right before execution using merged context (args + prefills)
                 if isinstance(tool, Tool) and tool.has_restorer() and undo_stack is not None:
                     call_context: dict[str, object] = {**args, **fills}
+                    #call_context: dict[str, object] = {**args, **prefills}
                     try:
                         snapshot = tool.take_snapshot(call_context)
                         undo_stack.append((name, snapshot, call_context))

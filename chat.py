@@ -83,7 +83,7 @@ def main() -> int:
                         f"{RED}The {BLUE}command {YELLOW}'{splited[0] if splited else message}' {RED}is not defined!{RESET}"
                     )
             else:
-                response = AgentService.chat_engage(user_id=user_name, prompt=message, user_name=user_name)
+                response = AgentService.chat_engage_sync(user_id=user_name, prompt=message, user_name=user_name)
                 print(response)
         Logger.info("---Test End---")
     except (KeyboardInterrupt, EOFError):
