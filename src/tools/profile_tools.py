@@ -73,7 +73,7 @@ def update_student_profile(
         return result
 
 @update_student_profile.snapshotter
-def snap_shot_student_profile(user_name: str) -> StudentProfile | None:
+def snapshot_student_profile(user_name: str) -> StudentProfile | None:
     profile = profile_manager.get_profile(user_name)
     return deepcopy(profile) if profile is not None else None
 

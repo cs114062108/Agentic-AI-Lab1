@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Callable, TypeAlias
 from copy import deepcopy
+import asyncio
+import functools
 
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
@@ -17,7 +19,7 @@ from src.utils import Logger
 
 if TYPE_CHECKING:
     from src.core.agent_service import AIService
-    from src.core.agent_toolbox import Toolbox
+    from src.core.agent_toolbox import Toolbox, UndoRecord
 
 StateProvider: TypeAlias = Callable[[str], str | None]
 
@@ -56,6 +58,7 @@ class ChatSession:
         self.__instructions = instructions
         
         # User name & id
+        self.__user_id = user_id
         self.__user_name = user_name
         
         # Tool Schemas
@@ -72,6 +75,18 @@ class ChatSession:
         if not self.__histories:
             Logger.info(f"Initializing chat session history for user '{user_name}'")
             self.__histories.extend(self.__init_histories)
+        else:
+            # Update instructions
+            if self.__histories[0]["role"] == "system":
+                if self.__instructions and self.__instructions != self.__histories[0]["content"]:
+                    self.__histories[0]["content"] = self.__instructions
+    
+    @staticmethod
+    async def run_blocking(func, *args, **kwargs):
+        """Auxiliary tool: Add synchronized functions to a thread pool for execution."""
+        loop = asyncio.get_running_loop()
+        # Use partial fixed parameters to assign the task to a pre-defined Executor for execution.
+        return await loop.run_in_executor(None, functools.partial(func, *args, **kwargs))
     
     def _get_init_histories(self) -> list[ChatCompletionMessageParam]:
         init_histories = []
@@ -93,7 +108,7 @@ class ChatSession:
     def set_model_name(self, model_name: ChatModel | str):
         self.__model_name = model_name
     
-    def set_user_name(self, user_name: str | None = None):
+    def set_user_name(self, user_name: str | None = None) -> bool:
         modified = False
         if user_name:
             modified = user_name != self.__user_name
@@ -115,9 +130,10 @@ class ChatSession:
             prefills["user_id"] = self.__user_id
         return prefills
 
-    def handle_tool_call(
+    def handle_tool_calls(
         self, message: ChatCompletionMessage,
-        histories: list[ChatCompletionMessageParam]
+        histories: list[ChatCompletionMessageParam],
+        undo_stack: list[UndoRecord] | None = None
     ) -> bool:
         
         # Prepare prefills
@@ -131,7 +147,9 @@ class ChatSession:
                 name = call.function.name
                 args_text = call.function.arguments
                 if self.__tool_box:
-                    succeeded, result = self.__tool_box.process_tool(name, args_text, prefills=prefills)
+                    succeeded, result = self.__tool_box.process_tool(
+                        name, args_text, prefills=prefills, undo_stack=undo_stack
+                    )
                 else:
                     succeeded = False
                     result = "Sorry, the tool proccessor is currently unavailable now. Please report to the user."
@@ -167,7 +185,19 @@ class ChatSession:
 
         return messages
     
-    def send_chat(self, prompt: str, new_user_name: str | None = None) -> str | None:
+    async def send_chat(self, prompt: str, new_user_name: str | None = None) -> str | None:
+        """
+        Engage chat with the AI in a continuous chat session asynchronously
+
+        Args:
+            prompt (str): The prompt
+
+        Returns:
+            str | None: The chat response text if success, else None
+        """
+        return await self.run_blocking(self.send_chat_sync, prompt, new_user_name)
+    
+    def send_chat_sync(self, prompt: str, new_user_name: str | None = None) -> str | None:
         """Engage chat with the AI in a continuous chat session
 
         Args:
@@ -185,9 +215,8 @@ class ChatSession:
         histories = self.__histories.copy()
         histories.append({"role": "user", "content": prompt})
         
-        # Take snapshots via Toolbox before executing any turns/tools
-        prefills = self._get_prefills()
-        snapshots = self.__tool_box.take_snapshots(prefills) if self.__tool_box else {}
+        # Per-call undo stack populated lazily as tools are invoked
+        undo_stack: list[UndoRecord] = []
         
         Logger.info("The AI is thinking...")
         
@@ -221,7 +250,7 @@ class ChatSession:
                 if choice.finish_reason == "length":
                     Logger.warning("AI response was truncated due to token limit.")
                     if self.__tool_box:
-                        self.__tool_box.restore_snapshots(snapshots, prefills)
+                        self.__tool_box.rollback(undo_stack)
                     return None
                 
                 # Collect content even when tool_calls exist
@@ -230,7 +259,7 @@ class ChatSession:
                 
                 # Handle tool calls
                 if response_message.tool_calls:
-                    self.handle_tool_call(response_message, histories)
+                    self.handle_tool_calls(response_message, histories, undo_stack=undo_stack)
                     continue
             
                 # Add the AI's respones to the histories
@@ -249,7 +278,7 @@ class ChatSession:
             Logger.warning(f"{err.__class__.__name__}: {err}")
             # Restore all tool states on any API or runtime exception
             if self.__tool_box:
-                self.__tool_box.restore_snapshots(snapshots, prefills)
+                self.__tool_box.rollback(undo_stack)
             return None
     
     def clear(self) -> bool:
