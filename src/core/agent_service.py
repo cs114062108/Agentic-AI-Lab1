@@ -9,7 +9,7 @@ import os
 import json
 
 from src.data.api import *
-from src.utils import Logger, RESULTS_DIR, load_instructions, load_courses, courses_as_text
+from src.utils import Logger, RESULTS_DIR, load_instructions
 from src.chats import ChatSession
 from src.utils.definition import StudentProfile, ProfileData, ConversationMode
 from src.core.agent_toolbox import Toolbox
@@ -23,16 +23,15 @@ class AIService:
     __chat_sessions: dict[str, ChatSession]
     
     __toolbox: Toolbox
-    
     __session_histories: dict[str, list[ChatCompletionMessageParam]]
-    
     __tool_schemas: list[ChatCompletionToolUnionParam]
     
-    def __init__(self):
+    def __init__(self, use_native_tools: bool = True):
         self.__chat_sessions = {}
         self.__model_name = LLM_MODEL or "qwen2.5:3b"
+        self.__use_native_tools = use_native_tools
         
-        Logger.info(f"Initializing with model name {self.__model_name}")
+        Logger.info(f"Initializing with model name {self.__model_name}, use_native_tools={self.__use_native_tools}")
         
         # Instructions & Course Catalog
         self.__instructions = load_instructions().strip()
@@ -62,6 +61,38 @@ class AIService:
             Logger.warning("Failed instantiating AI client")
             Logger.warning(f"{err.__class__.__name__}: {err}")
             self.__client = None
+    
+    @property
+    def model_name(self) -> ChatModel | str:
+        return self.__model_name
+
+    @property
+    def use_native_tools(self) -> bool:
+        return self.__use_native_tools
+
+    def set_use_native_tools(self, enabled: bool):
+        """Switch between native OpenAI `tools=` and prompt-based JSON actions across all sessions."""
+        self.__use_native_tools = enabled
+        for session in self.__chat_sessions.values():
+            session.set_use_native_tools(enabled)
+        Logger.info(f"AIService switched use_native_tools={enabled}")
+
+    def _filter_tools_for_user(
+        self,
+        user_id: str | None,
+        all_schemas: list[ChatCompletionToolUnionParam],
+    ) -> list[ChatCompletionToolUnionParam]:
+        """
+        Dynamically filter which tools are exposed to the LLM based on user/session context.
+        For Q1-Q4 standalone lab queries, expose only course lookup tools (`search_courses`, `get_course`).
+        """
+        if user_id and user_id.startswith("lab_q"):
+            allowed = {"search_courses", "get_course"}
+            return [
+                s for s in all_schemas
+                if s.get("function", {}).get("name") in allowed
+            ]
+        return all_schemas
     
     def _build_student_state_prompt(self, user_id: str) -> str:
         """State provider callback injected into ChatSession."""
@@ -94,10 +125,6 @@ class AIService:
             if prev_histories:
                 Logger.info(f"Previous history for user '{user_id}' found.")
             
-            # Pass profile to session
-            # Ensure profile exists in profile_manager
-            profile = profile_manager.get_or_create_user_profile(user_id)
-            
             new_chat = ChatSession(
                 self.__client, self.__model_name, 
                 instructions=self.__instructions, 
@@ -105,7 +132,9 @@ class AIService:
                 user_id=user_id,
                 histories=prev_histories,
                 tool_schemas=self.__tool_schemas,
-                state_provider=self._build_student_state_prompt
+                state_provider=self._build_student_state_prompt,
+                tool_filter=self._filter_tools_for_user,
+                use_native_tools=self.__use_native_tools
             )
             new_chat.pass_service(self, toolbox=self.__toolbox)
             
@@ -114,9 +143,18 @@ class AIService:
         
         return self.__chat_sessions[user_id]
     
-    def chat_engage_sync(self, user_id: str, prompt: str, auto_save = True, user_name: str | None = None) -> str:
+    def chat_engage_sync(
+        self, user_id: str, prompt: str,
+        auto_save: bool = True, user_name: str | None = None,
+        max_tool_rounds: int = 5,
+        trace_out: list[dict[str, object]] | None = None,
+    ) -> str:
         chat_session = self.get_chat_session(user_id, user_name)
-        respond = chat_session.send_chat_sync(prompt, user_name)
+        respond = chat_session.send_chat_sync(
+            prompt, user_name,
+            max_tool_rounds=max_tool_rounds,
+            trace_out=trace_out,
+        )
         if respond is not None:
             if auto_save:
                 self.save_all_histories()
@@ -124,9 +162,18 @@ class AIService:
         else:
             return "❌ Some error occured when calling the AI. Please check the log message."
     
-    async def chat_engage_sync(self, user_id: str, prompt: str, auto_save = True, user_name: str | None = None) -> str:
+    async def chat_engage(
+        self, user_id: str, prompt: str,
+        auto_save: bool = True, user_name: str | None = None,
+        max_tool_rounds: int = 5,
+        trace_out: list[dict[str, object]] | None = None,
+    ) -> str:
         chat_session = self.get_chat_session(user_id, user_name)
-        respond = await chat_session.send_chat(prompt, user_name)
+        respond = await chat_session.send_chat(
+            prompt, user_name,
+            max_tool_rounds=max_tool_rounds,
+            trace_out=trace_out,
+        )
         if respond is not None:
             if auto_save:
                 self.save_all_histories()
@@ -259,9 +306,6 @@ class AIService:
         for name in available_models:
             print(" -", name)
 
-
-AgentService = AIService()
-
-
 if __name__ == "__main__":
+    AgentService = AIService()
     AgentService.print_available_models()

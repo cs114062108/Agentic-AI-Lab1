@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Callable
 
-from src.core.agent_service import AgentService
+from src.core.agent_service import AIService
 from src.utils import Logger
 
-import os
+import os, sys
 import json
 
 from src.data.api import *
@@ -25,6 +25,25 @@ GREEN = _COLORS["GREEN"]
 YELLOW = _COLORS["YELLOW"]
 RED = _COLORS["RED"]
 BLUE = _COLORS["BLUE"]
+
+# Use native tools
+argv = sys.argv
+argc = len(argv)
+exp = 1
+
+use_native_tools: bool = True
+
+if argc > exp+1:
+    sys.stderr.write(f"Usage: python {argv[0]} [use_native_tools]\n")
+    sys.exit(1)
+
+if argc == exp+1:
+    use_native_tools = argv[1] != "0"
+
+Logger.info(f"Use Native Tools: {use_native_tools}")
+
+# Instantiate Agent Service
+AgentService = AIService(use_native_tools=use_native_tools)
 
 def main() -> int:
     Logger.info("---Start Test---")

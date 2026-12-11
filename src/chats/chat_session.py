@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import json
+import json, re
 from typing import TYPE_CHECKING, Callable, TypeAlias
 from copy import deepcopy
 import asyncio
@@ -8,7 +8,7 @@ import functools
 
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
-from openai.types.chat import ChatCompletionMessage
+from openai.types.chat import ChatCompletionMessage, ChatCompletion
 from openai.types.chat import ChatCompletionToolUnionParam
 from openai.types import ChatModel
 
@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from src.core.agent_toolbox import Toolbox, UndoRecord
 
 StateProvider: TypeAlias = Callable[[str], str | None]
+# Filter callback: (user_id, all_tool_schemas) -> filtered_tool_schemas
+ToolFilter: TypeAlias = Callable[[str | None, list[ChatCompletionToolUnionParam]], list[ChatCompletionToolUnionParam]]
 
 class ChatSession:
     __service: AIService | None
@@ -35,6 +37,8 @@ class ChatSession:
     
     __tool_schemas: list[ChatCompletionToolUnionParam]
     __state_provider: StateProvider | None
+    __tool_filter: ToolFilter | None
+    __use_native_tools: bool
     
     __user_id: str | None = None
     __user_name: str | None = None
@@ -46,7 +50,9 @@ class ChatSession:
         user_name: str | None = None,
         histories: list[ChatCompletionMessageParam] | None = None,
         tool_schemas: list[ChatCompletionToolUnionParam] | None = None,
-        state_provider: StateProvider | None = None
+        state_provider: StateProvider | None = None,
+        tool_filter: ToolFilter | None = None,
+        use_native_tools: bool = True
     ):
         # Service & Toolbox
         self.__service = None
@@ -61,11 +67,11 @@ class ChatSession:
         self.__user_id = user_id
         self.__user_name = user_name
         
-        # Tool Schemas
+        # Tool Schemas, Filter & Execution Mode
         self.__tool_schemas = list(tool_schemas) if tool_schemas is not None else []
-        
-        # Dynamic State Provider
         self.__state_provider = state_provider
+        self.__tool_filter = tool_filter
+        self.__use_native_tools = use_native_tools
         
         # Histories
         self.__init_histories = []
@@ -108,6 +114,9 @@ class ChatSession:
     def set_model_name(self, model_name: ChatModel | str):
         self.__model_name = model_name
     
+    def set_use_native_tools(self, enabled: bool):
+        self.__use_native_tools = enabled
+    
     def set_user_name(self, user_name: str | None = None) -> bool:
         modified = False
         if user_name:
@@ -122,31 +131,94 @@ class ChatSession:
     def histories(self) -> list[ChatCompletionMessageParam]:
         return self.__histories.copy()
     
-    # -- Tool Call --
+    # -- Tool Filtering & Prefills --
+    def _get_active_schemas(self) -> list[ChatCompletionToolUnionParam]:
+        """Return dynamically filtered tool schemas for the current turn."""
+        if self.__tool_filter is not None:
+            return self.__tool_filter(self.__user_id, self.__tool_schemas)
+        return self.__tool_schemas
+    
     def _get_prefills(self) -> dict[str, object]:
         prefills: dict[str, object] = {}
         if self.__user_name is not None:
             prefills["user_name"] = self.__user_name
+        if self.__user_id is not None:
             prefills["user_id"] = self.__user_id
         return prefills
 
+    def _build_prompt_tool_instruction(
+        self, active_schemas: list[ChatCompletionToolUnionParam]
+    ) -> str:
+        """Render active tool schemas into a prompt-based JSON action protocol."""
+        tool_descriptions: list[str] = []
+        for idx, schema in enumerate(active_schemas, start=1):
+            fn = schema.get("function", {})
+            fn_name = fn.get("name", "")
+            fn_desc = fn.get("description", "").strip()
+            params = fn.get("parameters", {})
+            tool_descriptions.append(
+                f"{idx}. \"{fn_name}\"\n"
+                f"   - Description: {fn_desc}\n"
+                f"   - Parameters JSON Schema: {json.dumps(params, ensure_ascii=False)}"
+            )
+
+        tools_block = "\n".join(tool_descriptions) if tool_descriptions else "None"
+
+        return (
+            "## Tool-Calling Protocol (Prompt-Based JSON Actions)\n"
+            "You MUST respond with ONLY a single valid JSON object per turn (no markdown fences, no extra text).\n\n"
+            f"Available Tools:\n{tools_block}\n\n"
+            "Allowed JSON Action Formats:\n"
+            "- To invoke a tool:\n"
+            '  {"action": "call_tool", "tool": "<tool_name>", "arguments": {<tool_arguments>}}\n'
+            "- When you are ready to give the final response to the user:\n"
+            '  {"action": "finish", "course_ids": ["<relevant_course_id>", ...], "answer": "<final response text>"}\n\n'
+            "Rules:\n"
+            "- Only call tools listed in Available Tools above.\n"
+            "- Output ONLY raw JSON."
+        )
+
+    @staticmethod
+    def _parse_json_action(raw_text: str) -> dict[str, object]:
+        """Extract and parse a JSON action object from raw LLM text output."""
+        text = raw_text.strip()
+        if text.startswith("```"):
+            text = re.sub(r"^```(?:json)?\s*", "", text)
+            text = re.sub(r"\s*```$", "", text)
+
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            text = text[start : end + 1]
+
+        parsed = json.loads(text)
+        if not isinstance(parsed, dict):
+            raise ValueError("Model JSON action must be an object.")
+        return parsed
+    
+    # -- Native Tool Calls Handler --
     def handle_tool_calls(
         self, message: ChatCompletionMessage,
         histories: list[ChatCompletionMessageParam],
-        undo_stack: list[UndoRecord] | None = None
+        undo_stack: list[UndoRecord] | None = None,
+        allowed_names: set[str] | None = None
     ) -> bool:
         
         # Prepare prefills
         prefills = self._get_prefills()
-        
         tool_executed = False
+        
         if message.tool_calls:
             histories.append(message.model_dump(exclude_none=True))
             
             for call in message.tool_calls:
                 name = call.function.name
                 args_text = call.function.arguments
-                if self.__tool_box:
+                
+                if allowed_names is not None and name not in allowed_names:
+                    result = f"Tool '{name}' is not permitted in the current conversation state."
+                    Logger.warning(f"[TOOLBOX] Blocked disallowed tool call: '{name}'")
+                elif self.__tool_box:
                     succeeded, result = self.__tool_box.process_tool(
                         name, args_text, prefills=prefills, undo_stack=undo_stack
                     )
@@ -154,6 +226,7 @@ class ChatSession:
                     succeeded = False
                     result = "Sorry, the tool proccessor is currently unavailable now. Please report to the user."
                     Logger.warning(f"[TOOLBOX] {result}")
+                
                 histories.append({"role": "tool", "tool_call_id": call.id, "content": result})
             
             tool_executed = True
@@ -162,30 +235,46 @@ class ChatSession:
     
     def _build_messages(
         self,
-        histories: list[ChatCompletionMessageParam]
+        histories: list[ChatCompletionMessageParam],
+        active_schemas: list[ChatCompletionToolUnionParam]
     ) -> list[ChatCompletionMessageParam]:
         messages = histories.copy()
 
-        # Dynamically inject domain state from external provider
+        dynamic_system_blocks: list[str] = []
+
+        # 1. Domain state from external provider
         if self.__state_provider and self.__user_id:
             state_prompt = self.__state_provider(self.__user_id)
             if state_prompt:
-                state_message: ChatCompletionMessageParam = {
-                    "role": "system",
-                    "content": state_prompt
-                }
-                insert_at = next(
-                    (
-                        i for i, message in enumerate(messages)
-                        if message.get("role") != "system"
-                    ),
-                    len(messages)
-                )
-                messages.insert(insert_at, state_message)
+                dynamic_system_blocks.append(state_prompt)
+
+        # 2. Prompt-based JSON tool instructions when native tools= is disabled
+        if not self.__use_native_tools:
+            dynamic_system_blocks.append(
+                self._build_prompt_tool_instruction(active_schemas)
+            )
+
+        if dynamic_system_blocks:
+            state_message: ChatCompletionMessageParam = {
+                "role": "system",
+                "content": "\n\n".join(dynamic_system_blocks),
+            }
+            insert_at = next(
+                (
+                    i for i, message in enumerate(messages)
+                    if message.get("role") != "system"
+                ),
+                len(messages)
+            )
+            messages.insert(insert_at, state_message)
 
         return messages
     
-    async def send_chat(self, prompt: str, new_user_name: str | None = None) -> str | None:
+    async def send_chat(
+        self, prompt: str, new_user_name: str | None = None,
+        max_tool_rounds: int = 5,
+        trace_out: list[dict[str, object]] | None = None,
+    ) -> str | None:
         """
         Engage chat with the AI in a continuous chat session asynchronously
 
@@ -195,10 +284,18 @@ class ChatSession:
         Returns:
             str | None: The chat response text if success, else None
         """
-        return await self.run_blocking(self.send_chat_sync, prompt, new_user_name)
+        return await self.run_blocking(
+            self.send_chat_sync, prompt, new_user_name, max_tool_rounds, trace_out
+        )
     
-    def send_chat_sync(self, prompt: str, new_user_name: str | None = None) -> str | None:
-        """Engage chat with the AI in a continuous chat session
+    def send_chat_sync(
+        self, prompt: str, new_user_name: str | None = None,
+        max_tool_rounds: int = 5,
+        trace_out: list[dict[str, object]] | None = None,
+    ) -> str | None:
+        """
+        Engage chat with the AI in a continuous chat session.
+        Supports both native OpenAI `tools=` and prompt-based JSON action loops.
 
         Args:
             prompt (str): The prompt
@@ -217,33 +314,41 @@ class ChatSession:
         
         # Per-call undo stack populated lazily as tools are invoked
         undo_stack: list[UndoRecord] = []
-        
-        Logger.info("The AI is thinking...")
+        Logger.info(f"The AI is thinking... (use_native_tools={self.__use_native_tools})")
         
         try:
-            # Limit the tool calling rounds
-            max_tool_rounds = 5
-            
             # Accumulate content from all assistant responses
             response_contents: list[str] = []
             
-            for _ in range(max_tool_rounds + 1):
-                response = self.__client.chat.completions.create(
-                    model=self.__model_name,
-                    messages=self._build_messages(histories),
-                    temperature=0.3,
-                    max_tokens=2048,
-                    extra_body={"chat_template_kwargs": {"enable_thinking": False}},
-                    stream=False,
-                    tools=self.__tool_schemas, tool_choice="auto"
-                )
+            # Limit the tool calling rounds
+            for call_idx in range(max_tool_rounds + 1):
+                active_schemas = self._get_active_schemas()
+                allowed_names = {
+                    s.get("function", {}).get("name", "")
+                    for s in active_schemas
+                }
+                
+                api_kwargs: dict[str, object] = {
+                    "model": self.__model_name,
+                    "messages": self._build_messages(histories, active_schemas),
+                    "temperature": 0.2 if not self.__use_native_tools else 0.3,
+                    "max_tokens": 2048,
+                    "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+                    "stream": False,
+                }
+                if self.__use_native_tools and active_schemas:
+                    api_kwargs["tools"] = active_schemas
+                    api_kwargs["tool_choice"] = "auto"
+
+                response: ChatCompletion = self.__client.chat.completions.create(**api_kwargs)
                 
                 choice = response.choices[0]
                 response_message = choice.message
                 
                 Logger.info("The AI responded!")
                 Logger.info(f"Finish Reason: {choice.finish_reason}")
-                Logger.info(f"Completion Tokens: {response.usage.completion_tokens}")
+                if response.usage:
+                    Logger.info(f"Completion Tokens: {response.usage.completion_tokens}")
                     
                 # When truncated, no tools are executed, and the results of the current round are not saved.
                 # Restore all tool states on truncation
@@ -253,23 +358,125 @@ class ChatSession:
                         self.__tool_box.rollback(undo_stack)
                     return None
                 
-                # Collect content even when tool_calls exist
-                if response_message.content:
-                    response_contents.append(response_message.content)
-                
-                # Handle tool calls
-                if response_message.tool_calls:
-                    self.handle_tool_calls(response_message, histories, undo_stack=undo_stack)
+                # ==============================================================
+                # Branch A: Native OpenAI SDK `tools=` mode
+                # ==============================================================
+                if self.__use_native_tools:
+                    # Collect content even when tool_calls exist
+                    if response_message.content:
+                        response_contents.append(response_message.content)
+                    
+                    # Handle tool calls
+                    if response_message.tool_calls:
+                        self.handle_tool_calls(
+                            response_message, histories,
+                            undo_stack=undo_stack,
+                            allowed_names=allowed_names,
+                        )
+                        continue
+                    
+                    # Add the AI's respones to the histories
+                    histories.append(response_message.model_dump(exclude_none=True))
+                    
+                    # Copy back the histories if succeeded
+                    self.__histories = histories.copy()
+                    del histories
+                    
+                    return "\n".join(response_contents) or ""
+
+                # ==============================================================
+                # Branch B: Prompt-Based JSON Action mode (Lab Q1-Q4 compliant)
+                # ==============================================================
+                raw_content = response_message.content or ""
+                step_trace: dict[str, object] = {
+                    "model_call": call_idx,
+                    "raw_model_output": raw_content,
+                    "parsed_action": None,
+                    "tool_name": None,
+                    "tool_arguments": None,
+                    "tool_observation": None,
+                }
+
+                try:
+                    action_obj = self._parse_json_action(raw_content)
+                    step_trace["parsed_action"] = action_obj
+                except Exception as parse_err:
+                    step_trace["error"] = f"JSON parse error: {parse_err}"
+                    if trace_out is not None:
+                        trace_out.append(step_trace)
+                    histories.append({"role": "assistant", "content": raw_content})
+                    histories.append({
+                        "role": "user",
+                        "content": "Observation: Invalid JSON format. Respond ONLY with a valid JSON object matching the schema.",
+                    })
                     continue
-            
-                # Add the AI's respones to the histories
-                histories.append(response_message.model_dump(exclude_none=True))
-                
-                # Copy back the histories if succeeded
-                self.__histories = histories.copy()
-                del histories
-                
-                return "\n".join(response_contents) or ""
+
+                action_type = action_obj.get("action")
+
+                if action_type == "finish":
+                    if trace_out is not None:
+                        trace_out.append(step_trace)
+                    final_answer = str(action_obj.get("answer", ""))
+                    histories.append({"role": "assistant", "content": raw_content})
+                    self.__histories = histories.copy()
+                    return final_answer
+
+                if action_type == "call_tool":
+                    tool_name = str(action_obj.get("tool", ""))
+                    tool_args = action_obj.get("arguments")
+                    step_trace["tool_name"] = tool_name
+                    step_trace["tool_arguments"] = tool_args
+
+                    if tool_name not in allowed_names:
+                        obs_str = json.dumps(
+                            {
+                                "status": "error",
+                                "message": f"Tool '{tool_name}' is unknown or not allowed right now. Allowed: {sorted(allowed_names)}",
+                            },
+                            ensure_ascii=False,
+                        )
+                    elif not isinstance(tool_args, dict):
+                        obs_str = json.dumps(
+                            {"status": "error", "message": "'arguments' must be a JSON object."},
+                            ensure_ascii=False,
+                        )
+                    elif self.__tool_box:
+                        _succeeded, obs_str = self.__tool_box.process_tool(
+                            tool_name,
+                            json.dumps(tool_args, ensure_ascii=False),
+                            prefills=self._get_prefills(),
+                            undo_stack=undo_stack,
+                        )
+                    else:
+                        obs_str = json.dumps(
+                            {"status": "error", "message": "Toolbox unavailable."},
+                            ensure_ascii=False,
+                        )
+
+                    try:
+                        step_trace["tool_observation"] = json.loads(obs_str)
+                    except Exception:
+                        step_trace["tool_observation"] = obs_str
+
+                    if trace_out is not None:
+                        trace_out.append(step_trace)
+
+                    histories.append({"role": "assistant", "content": raw_content})
+                    histories.append({
+                        "role": "user",
+                        "content": f"Tool Observation ({tool_name}):\n{obs_str}",
+                    })
+                    continue
+
+                # Unknown action value
+                step_trace["error"] = f"Unsupported action: {action_type}"
+                if trace_out is not None:
+                    trace_out.append(step_trace)
+                histories.append({"role": "assistant", "content": raw_content})
+                histories.append({
+                    "role": "user",
+                    "content": "Observation: Unknown 'action'. Must be 'call_tool' or 'finish'.",
+                })
             
             raise RuntimeError("Maximum tool calling rounds exceeded")
             
