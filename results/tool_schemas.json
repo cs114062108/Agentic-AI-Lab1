@@ -1,77 +1,135 @@
-[
-  {
-    "type": "function",
-    "function": {
-      "name": "update_student_profile",
-      "description": "Before you recommend any courses, make sure to call this tool to\nupdate the student's profile using information explicitly \nprovided by the student. Only include fields that are known. \nDo not guess missing information.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "department": {
-            "type": [
-              "string",
-              "null"
-            ]
+{
+  "schemas": [
+    {
+      "type": "function",
+      "function": {
+        "name": "search_courses",
+        "description": "Search active university courses by keyword (in Chinese/English title or course ID)\nand/or department code (e.g. CS, EE, EECS, GE). Returns a small list of matching courses.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "department": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
           },
-          "year": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "completed_courses": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_course",
+        "description": "Retrieve full details (credits, room/time, cancellation status) for a single course by exact course_id.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "course_id": {
               "type": "string"
             }
           },
-          "interests": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
+          "required": [
+            "course_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "update_student_profile",
+        "description": "Before you recommend any courses, make sure to call this tool to\nupdate the student's profile using information explicitly \nprovided by the student. Only include fields that are known. \nDo not guess missing information.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "department": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "year": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "completed_courses": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "interests": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "min_credits": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "max_credits": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_current_weather",
+        "description": "Retrieve current weather for a city via the real Open-Meteo API.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
               "type": "string"
             }
           },
-          "min_credits": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "max_credits": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [],
-        "additionalProperties": false
+          "required": [
+            "city"
+          ],
+          "additionalProperties": false
+        }
       }
     }
+  ],
+  "prefills": {
+    "search_courses": null,
+    "get_course": null,
+    "update_student_profile": [
+      "user_name"
+    ],
+    "get_current_weather": null
   },
-  {
-    "type": "function",
-    "function": {
-      "name": "get_current_weather",
-      "description": "Retrieve current weather for a city via the real Open-Meteo API.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "city": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "city"
-        ],
-        "additionalProperties": false
-      }
-    }
+  "has_restorer": {
+    "search_courses": false,
+    "get_course": false,
+    "update_student_profile": true,
+    "get_current_weather": false
   }
-]
+}

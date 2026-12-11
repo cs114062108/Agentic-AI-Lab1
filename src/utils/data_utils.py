@@ -39,7 +39,7 @@ def load_profiles() -> dict[str, dict[str, Any]]:
         return json.load(file)
 
 def load_instructions() -> str:
-    instruction_path = DATA_DIR / "instructions.txt"
+    instruction_path = DATA_DIR / "instructions.md"
     if not os.path.exists(instruction_path):
         print("Oh nooooo")
         return ""

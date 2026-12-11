@@ -3,14 +3,14 @@ from __future__ import annotations
 from src.extension import ExtensionEngine
 from src.extension import ToolCog
 
-from src.utils import Logger
+from src.utils import Logger, ToolType
 from src.core.services import profile_manager
 
 import json
 from copy import deepcopy
 from src.utils.definition import StudentProfile
 
-cog = ToolCog("profile_tool_cog")
+cog: ToolCog[ToolType] = ToolCog("profile_tool_cog")
 
 @cog.tool(prefills=["user_name"])
 def update_student_profile(
@@ -93,7 +93,7 @@ def restore_student_profile(snapshot: StudentProfile | None, user_name: str):
 
 
 # -- Setup --
-def setup(engine: ExtensionEngine):
+def setup(engine: ExtensionEngine[ToolType]):
     engine.add_cog(cog)
 
 

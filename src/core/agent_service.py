@@ -35,16 +35,7 @@ class AIService:
         Logger.info(f"Initializing with model name {self.__model_name}")
         
         # Instructions & Course Catalog
-        instructions = load_instructions()
-        instructions += "\n\n"
-        
-        courses = load_courses()
-        catalog = courses_as_text(courses)
-        
-        instructions += "## Course Catalog\n\n"
-        instructions += catalog
-        
-        self.__instructions = instructions
+        self.__instructions = load_instructions().strip()
         
         # Histories
         self.__session_histories = {}

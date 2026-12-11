@@ -3,6 +3,7 @@
 from .logger import Logger
 from .data_utils import ROOT, DATA_DIR, RESULTS_DIR
 from .data_utils import load_courses, load_profiles, courses_as_text, load_instructions
+from .definition import ToolType
 
 __all__ = [
     "Logger",
@@ -12,5 +13,6 @@ __all__ = [
     "load_courses",
     "load_profiles",
     "courses_as_text",
-    "load_instructions"
+    "load_instructions",
+    "ToolType"
 ]
