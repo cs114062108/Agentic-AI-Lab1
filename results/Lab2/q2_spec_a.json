@@ -1,0 +1,26 @@
+[
+  {
+    "role": "system",
+    "content": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query=\"computing\" or query=\"intelligence\") OR a SINGLE department code (e.g., department=\"CS\" or department=\"EECS\"). NEVER pass comma-separated keywords or multiple departments.\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n"
+  },
+  {
+    "role": "system",
+    "content": "The name of the user is 'specialist_tech'. You can call the user by his or her name."
+  },
+  {
+    "role": "user",
+    "content": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses related to technology, computing, or AI."
+  },
+  {
+    "role": "assistant",
+    "content": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"technology\", \"limit\": 6}}"
+  },
+  {
+    "role": "user",
+    "content": "Tool Observation (search_courses):\n{\"status\": \"ok\", \"query\": \"technology\", \"department\": null, \"returned_count\": 6, \"results\": [{\"course_id\": \"11510BME 504400\", \"department\": \"BME\", \"title_zh\": \"前瞻生物醫學技術概論\", \"title_en\": \"Introduction of Frontier Biomedical Technology\", \"credits\": 2}, {\"course_id\": \"11510BME 505200\", \"department\": \"BME\", \"title_zh\": \"柔性生醫光電感測及技術應用\", \"title_en\": \"Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)\", \"credits\": 3}, {\"course_id\": \"11510BMES233100\", \"department\": \"BMES\", \"title_zh\": \"醫學工程與科技之專業英語\", \"title_en\": \"English for Biomedical Engineering and Technology\", \"credits\": 1}, {\"course_id\": \"11510CHE 301000\", \"department\": \"CHE\", \"title_zh\": \"能源科技與環境概論\", \"title_en\": \"Introduction to Energy Technology and Environment\", \"credits\": 2}, {\"course_id\": \"11510CHE 455200\", \"department\": \"CHE\", \"title_zh\": \"生物技術概論\", \"title_en\": \"Introduction to Biotechnology\", \"credits\": 3}, {\"course_id\": \"11510COM 525200\", \"department\": \"COM\", \"title_zh\": \"金融科技\", \"title_en\": \"Financial Technology\", \"credits\": 3}]}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"action\": \"finish\", \"course_ids\": [\"11510BME 504400\", \"11510BME 505200\", \"11510COM 525200\"], \"answer\": \"Here are three recommended courses: 1. '前瞻生物醫學技術概論' (Introduction of Frontier Biomedical Technology) from BME, focusing on cutting-edge biomedical technologies. 2. '柔性生醫光電感測及技術應用' (Flexible Biomedical Optoelectronic Sensing and Technology Applications) from BME, exploring flexible biomedical optoelectronic sensing and its applications. 3. '金融科技' (Financial Technology) from COM, introducing the intersection of finance and technology.\"}"
+  }
+]

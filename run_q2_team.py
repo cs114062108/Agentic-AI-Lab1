@@ -30,7 +30,7 @@ Your responsibility is to search for real NTHU courses in creative media, design
 
 Rules:
 - You have a strict budget of at most TWO (2) model calls total:
-  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query="design" or query="media" or query="art") OR a SINGLE non-CS department code (e.g., department="GE" or department="ISS"). NEVER pass comma-separated keywords or multiple departments.
+  * Turn 1: Call `search_courses` ONCE using a SINGLE short word like query="design" or query="art" (DO NOT search multi-word phrases like "creative media" which return 0 matches).
   * Turn 2: Immediately finish using the real course IDs returned by Turn 1.
 - Ensure your candidates bring departmental diversity compared to core CS courses.
 - When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):
@@ -223,8 +223,9 @@ def run_q2_team() -> dict[str, object]:
     )
     trace_a: list[dict[str, object]] = []
     Logger.info(f"[Q2 Team] Running {spec_a_id} with model [{TEAM_MODEL}] (max 2 model calls)...")
+    # max_tool_rounds=2 allows 1 tool call + 1 final finish response = 2 model calls total
     spec_a_answer = spec_a_session.send_chat_sync(
-        spec_a_task, max_tool_rounds=1, trace_out=trace_a
+        spec_a_task, max_tool_rounds=2, trace_out=trace_a
     )
     candidates_a = _extract_verified_candidates_from_trace(trace_a)
 
@@ -259,9 +260,9 @@ def run_q2_team() -> dict[str, object]:
     )
     trace_b: list[dict[str, object]] = []
     Logger.info(f"[Q2 Team] Running {spec_b_id} with model [{TEAM_MODEL}] (max 2 calls)...")
-    # max_tool_rounds=1 allows 1 tool call + 1 final finish response = 2 model calls total
+    # max_tool_rounds=2 allows 1 tool call + 1 final finish response = 2 model calls total
     spec_b_answer = spec_b_session.send_chat_sync(
-        spec_b_task, max_tool_rounds=1, trace_out=trace_b
+        spec_b_task, max_tool_rounds=2, trace_out=trace_b
     )
     candidates_b = _extract_verified_candidates_from_trace(trace_b)
 

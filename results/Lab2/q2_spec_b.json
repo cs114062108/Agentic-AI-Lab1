@@ -1,0 +1,26 @@
+[
+  {
+    "role": "system",
+    "content": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary departments outside pure CS.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short word like query=\"design\" or query=\"art\" (DO NOT search multi-word phrases like \"creative media\" which return 0 matches).\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n"
+  },
+  {
+    "role": "system",
+    "content": "The name of the user is 'specialist_creative_cross'. You can call the user by his or her name."
+  },
+  {
+    "role": "user",
+    "content": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses in creative media, design, art, or other non-CS departments (already proposed IDs to diversify from: ['11510BME 504400', '11510BME 505200', '11510COM 525200'])."
+  },
+  {
+    "role": "assistant",
+    "content": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"design\", \"limit\": 5}}"
+  },
+  {
+    "role": "user",
+    "content": "Tool Observation (search_courses):\n{\"status\": \"ok\", \"query\": \"design\", \"department\": null, \"returned_count\": 5, \"results\": [{\"course_id\": \"11510AES 470200\", \"department\": \"AES\", \"title_zh\": \"永續環境治理的設計思考\", \"title_en\": \"Design Thinking for Sustainable Environmental Governance\", \"credits\": 3}, {\"course_id\": \"11510BMES523500\", \"department\": \"BMES\", \"title_zh\": \"器官晶片與人工器官設計與應用\", \"title_en\": \"Design and Application of Organ on a Chip and Bioartificial Organ\", \"credits\": 3}, {\"course_id\": \"11510BMES544300\", \"department\": \"BMES\", \"title_zh\": \"穿戴式生醫電子裝置設計\", \"title_en\": \"Design of Wearable Biomedical Electronic Device\", \"credits\": 3}, {\"course_id\": \"11510CHE 415001\", \"department\": \"CHE\", \"title_zh\": \"程序設計\", \"title_en\": \"Process Design\", \"credits\": 3}, {\"course_id\": \"11510CHE 415002\", \"department\": \"CHE\", \"title_zh\": \"程序設計\", \"title_en\": \"Process Design\", \"credits\": 3}]}"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"action\": \"finish\", \"course_ids\": [\"11510AES 470200\", \"11510BMES523500\", \"11510BMES544300\"], \"answer\": \"Here are three courses from different departments that align with your interests in technology and creative media: \\n\\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve environmental issues sustainably.\\n\\n2. BMES 523500 - Organ on a Chip and Bioartificial Organ Design: This course focuses on the design and application of microfluidic devices and bioartificial organs, blending engineering and biological sciences.\\n\\n3. BMES 544300 - Wearable Biomedical Electronic Device Design: This course teaches the design of wearable devices for medical applications, combining electronics, biology, and human factors.\"}"
+  }
+]

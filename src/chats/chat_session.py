@@ -321,16 +321,24 @@ class ChatSession:
             response_contents: list[str] = []
             
             # Limit the tool calling rounds
-            for call_idx in range(max_tool_rounds + 1):
-                active_schemas = self._get_active_schemas()
+            for call_idx in range(1, max_tool_rounds + 1):
+                is_final_turn = (call_idx == max_tool_rounds)
+                active_schemas = [] if is_final_turn else self._get_active_schemas()
                 allowed_names = {
                     s.get("function", {}).get("name", "")
                     for s in active_schemas
                 }
+
+                turn_messages = self._build_messages(histories, active_schemas)
+                if is_final_turn and not self.__use_native_tools:
+                    turn_messages.append({
+                        "role": "system",
+                        "content": 'FINAL TURN NOTICE: No more tool calls are allowed. You MUST output {"action": "finish", "course_ids": [...], "answer": "..."} right now.',
+                    })
                 
                 api_kwargs: dict[str, object] = {
                     "model": self.__model_name,
-                    "messages": self._build_messages(histories, active_schemas),
+                    "messages": turn_messages,
                     "temperature": 0.2 if not self.__use_native_tools else 0.3,
                     "max_tokens": 2048,
                     "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
