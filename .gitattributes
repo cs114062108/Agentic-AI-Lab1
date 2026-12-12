@@ -1,5 +1,6 @@
-*.py text eol=lf
-*.csv text eol=lf
-*.json text eol=lf
-*.sh text eol=lf
-README.md text eol=lf
+*.py         text eol=lf
+*.csv        text eol=lf
+*.json       text eol=lf
+*.sh         text eol=lf
+README.md    text eol=lf
+results/*.md text eol=lf

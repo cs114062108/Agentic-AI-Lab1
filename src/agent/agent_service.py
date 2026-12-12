@@ -147,7 +147,7 @@ class AIService:
         self, user_id: str, prompt: str,
         auto_save: bool = True, user_name: str | None = None,
         max_tool_rounds: int = 5,
-        trace_out: list[dict[str, object]] | None = None,
+        trace_out: list[dict[str, object | dict[str, object]]] | None = None,
     ) -> str:
         chat_session = self.get_chat_session(user_id, user_name)
         respond = chat_session.send_chat_sync(
@@ -166,7 +166,7 @@ class AIService:
         self, user_id: str, prompt: str,
         auto_save: bool = True, user_name: str | None = None,
         max_tool_rounds: int = 5,
-        trace_out: list[dict[str, object]] | None = None,
+        trace_out: list[dict[str, object | dict[str, object]]] | None = None,
     ) -> str:
         chat_session = self.get_chat_session(user_id, user_name)
         respond = await chat_session.send_chat(
@@ -307,5 +307,31 @@ class AIService:
             print(" -", name)
 
 if __name__ == "__main__":
-    AgentService = AIService()
+    import sys
+    argv = sys.argv
+    argc = len(argv)
+
+    exp = 1
+    use_native_tools: bool = True
+
+    if argc > exp+1:
+        sys.stderr.write(f"Usage: python {argv[0]} [use_native_tools]\n")
+        sys.exit(1)
+
+    if argc == exp+1:
+        use_native_tools = argv[1] != "0"
+
+    print(f"Use Native Tools: {use_native_tools}")
+
+    AgentService = AIService(use_native_tools=use_native_tools)
     AgentService.print_available_models()
+
+    print()
+    chat_session = AgentService.get_chat_session(user_id="Test", user_name="Test")
+    active_schemas = chat_session._get_active_schemas()
+    tool_instructions = chat_session._build_prompt_tool_instruction(active_schemas)
+    print(f"Tool insturctions:\n{tool_instructions}")
+
+    md_path = RESULTS_DIR / "tool_instructions.md"
+    with md_path.open("w", encoding="utf-8") as file:
+        file.write(tool_instructions)

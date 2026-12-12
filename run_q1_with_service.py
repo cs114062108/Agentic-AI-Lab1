@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 from src.agent import AIService
 from src.utils import RESULTS_DIR
@@ -17,11 +16,12 @@ def run_q1_examples():
     AgentService.reset_user(user_a, auto_save=False)
     request_a = "I am interested in machine learning. Please find 1 or 2 relevant courses for me."
 
-    trace_a: list[dict[str, Any]] = []
+    trace_a: list[dict[str, object | dict[str, object]]] = []
     answer_a = AgentService.chat_engage_sync(
         user_id=user_a,
         prompt=request_a,
         auto_save=False,
+        user_name=user_a,
         max_tool_rounds=4,
         trace_out=trace_a,
     )
@@ -52,11 +52,12 @@ def run_q1_examples():
     AgentService.reset_user(user_b, auto_save=False)
     request_b = f"Please give me the exact details (credits, schedule/room, and cancellation status) for course {discovered_id}."
 
-    trace_b: list[dict[str, Any]] = []
+    trace_b: list[dict[str, object | dict[str, object]]] = []
     answer_b = AgentService.chat_engage_sync(
         user_id=user_b,
         prompt=request_b,
         auto_save=False,
+        user_name=user_b,
         max_tool_rounds=4,
         trace_out=trace_b,
     )
@@ -73,7 +74,7 @@ def run_q1_examples():
         "model_name": AgentService.model_name,
         "mode": "prompt_based_json_actions",
         "snapshot_source": "data/raw_course_snapshot.json",
-        "department_extraction_rule": "Leading uppercase alphabetic characters before digits/whitespace in '科號' (regex: ^([A-Z]+)).",
+        "department_extraction_rule": "Skip optional 5-digit semester prefix (e.g., '11510') and capture leading uppercase alphabetic department code (regex: ^(?:\\d{5})?\\s*([A-Z]+)).",
         "example_a_interest_search": {
             "user_request": request_a,
             "final_status": status_a,
@@ -94,6 +95,9 @@ def run_q1_examples():
         json.dump(output_payload, f, indent=2, ensure_ascii=False)
 
     print(f"[SAVED] Q1 results written to '{output_path.resolve()}'.")
+
+    AgentService.save_chat_histories(user_id=user_a, file_name="q1_conversation_a")
+    AgentService.save_chat_histories(user_id=user_b, file_name="q1_conversation_b")
 
 
 if __name__ == "__main__":

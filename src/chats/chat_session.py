@@ -291,7 +291,7 @@ class ChatSession:
     def send_chat_sync(
         self, prompt: str, new_user_name: str | None = None,
         max_tool_rounds: int = 5,
-        trace_out: list[dict[str, object]] | None = None,
+        trace_out: list[dict[str, object | dict[str, object]]] | None = None,
     ) -> str | None:
         """
         Engage chat with the AI in a continuous chat session.
@@ -388,7 +388,7 @@ class ChatSession:
                 # Branch B: Prompt-Based JSON Action mode (Lab Q1-Q4 compliant)
                 # ==============================================================
                 raw_content = response_message.content or ""
-                step_trace: dict[str, object] = {
+                step_trace: dict[str, object | dict[str, object]] = {
                     "model_call": call_idx,
                     "raw_model_output": raw_content,
                     "parsed_action": None,
