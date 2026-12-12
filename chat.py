@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from src.core.agent_service import AIService
+from src.agent.agent_service import AIService
 from src.utils import Logger
 
 import os, sys

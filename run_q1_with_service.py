@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from src.core.agent_service import AIService
+from src.agent import AIService
 from src.utils import RESULTS_DIR
 
 

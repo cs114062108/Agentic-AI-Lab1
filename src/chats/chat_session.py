@@ -18,8 +18,8 @@ from src.utils.tool_utils import generate_schema
 from src.utils import Logger
 
 if TYPE_CHECKING:
-    from src.core.agent_service import AIService
-    from src.core.agent_toolbox import Toolbox, UndoRecord
+    from src.agent.agent_service import AIService
+    from src.agent.agent_toolbox import Toolbox, UndoRecord
 
 StateProvider: TypeAlias = Callable[[str], str | None]
 # Filter callback: (user_id, all_tool_schemas) -> filtered_tool_schemas

@@ -12,7 +12,7 @@ from src.data.api import *
 from src.utils import Logger, RESULTS_DIR, load_instructions
 from src.chats import ChatSession
 from src.utils.definition import StudentProfile, ProfileData, ConversationMode
-from src.core.agent_toolbox import Toolbox
+from src.agent.agent_toolbox import Toolbox
 
 from src.core.services import profile_manager
 
