@@ -130,6 +130,6 @@
     "search_courses": false,
     "get_course": false,
     "update_student_profile": true,
-    "get_current_weather": false 
+    "get_current_weather": false
   }
 }

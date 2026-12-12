@@ -7,13 +7,14 @@ import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-from src.utils.data_utils import DATA_DIR, Logger
+from src.utils import Logger
 
 # NTHU Office of Academic Affairs public course data JSON endpoint
 NTHU_OPEN_COURSE_URL = (
     "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json"
 )
 OUTPUT_PATH = Path("data/raw_course_snapshot.json")
+OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
 
 
 def fetch_and_save_course_snapshot(
@@ -49,7 +50,7 @@ def fetch_and_save_course_snapshot(
                 with urllib.request.urlopen(
                     req, timeout=30, context=unverified_ctx
                 ) as response:
-                    raw_bytes = response.read()
+                    raw_bytes: bytes = response.read()
             else:
                 raise
 

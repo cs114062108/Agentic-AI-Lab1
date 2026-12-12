@@ -1,5 +1,9 @@
 # For customized scp
 
+tool_preview:
+	scp agent:~/Lab_114062108/results/tool_schemas.json results/
+	scp agent:~/Lab_114062108/results/tool_instructions.md results/
+
 q2_code:
 	scp src/chats/chat_session.py agent:~/Lab_114062108/src/chats/
 	scp run_q2_team.py agent:~/Lab_114062108/
