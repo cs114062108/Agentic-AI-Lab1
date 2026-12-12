@@ -191,7 +191,7 @@ class ChatSession:
         if start != -1 and end != -1 and end > start:
             text = text[start : end + 1]
 
-        parsed = json.loads(text)
+        parsed = json.loads(text, strict=False)
         if not isinstance(parsed, dict):
             raise ValueError("Model JSON action must be an object.")
         return parsed

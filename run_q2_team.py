@@ -20,8 +20,8 @@ Rules:
 - You have a strict budget of at most TWO (2) model calls total:
   * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query="computing" or query="intelligence") OR a SINGLE department code (e.g., department="CS" or department="EECS"). NEVER pass comma-separated keywords or multiple departments.
   * Turn 2: Immediately finish using the real course IDs returned by Turn 1.
-- When finishing, return ONLY valid JSON in this exact format:
-  {"action": "finish", "course_ids": ["<real_id_1>", "<real_id_2>"], "answer": "<brief summary of proposed courses>"}
+- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):
+  {"action": "finish", "course_ids": ["<real_id_1>", "<real_id_2>"], "answer": "<concise single-line summary of proposed courses>"}
 - Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.
 """
 
@@ -33,8 +33,8 @@ Rules:
   * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query="design" or query="media" or query="art") OR a SINGLE non-CS department code (e.g., department="GE" or department="ISS"). NEVER pass comma-separated keywords or multiple departments.
   * Turn 2: Immediately finish using the real course IDs returned by Turn 1.
 - Ensure your candidates bring departmental diversity compared to core CS courses.
-- When finishing, return ONLY valid JSON in this exact format:
-  {"action": "finish", "course_ids": ["<real_id_1>", "<real_id_2>"], "answer": "<brief summary of proposed courses>"}
+- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):
+  {"action": "finish", "course_ids": ["<real_id_1>", "<real_id_2>"], "answer": "<concise single-line summary of proposed courses>"}
 - Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.
 """
 
@@ -45,7 +45,7 @@ Selection Requirements:
 1. Select exactly 3 distinct course IDs from the provided candidate list.
 2. The 3 selected courses MUST span at least TWO (2) different departments.
 3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.
-4. Provide a short reason for each selected course based on the student's interests and Blackboard metadata.
+4. Provide a short single-line reason for each selected course based on the student's interests and Blackboard metadata.
 
 Output Format:
 When finishing, return ONLY valid JSON in the required finish envelope:
@@ -223,7 +223,6 @@ def run_q2_team() -> dict[str, object]:
     )
     trace_a: list[dict[str, object]] = []
     Logger.info(f"[Q2 Team] Running {spec_a_id} with model [{TEAM_MODEL}] (max 2 model calls)...")
-    # max_tool_rounds=1 allows 1 tool call + 1 final finish response = 2 model calls total
     spec_a_answer = spec_a_session.send_chat_sync(
         spec_a_task, max_tool_rounds=1, trace_out=trace_a
     )
@@ -260,8 +259,9 @@ def run_q2_team() -> dict[str, object]:
     )
     trace_b: list[dict[str, object]] = []
     Logger.info(f"[Q2 Team] Running {spec_b_id} with model [{TEAM_MODEL}] (max 2 calls)...")
+    # max_tool_rounds=1 allows 1 tool call + 1 final finish response = 2 model calls total
     spec_b_answer = spec_b_session.send_chat_sync(
-        spec_b_task, max_tool_rounds=2, trace_out=trace_b
+        spec_b_task, max_tool_rounds=1, trace_out=trace_b
     )
     candidates_b = _extract_verified_candidates_from_trace(trace_b)
 
