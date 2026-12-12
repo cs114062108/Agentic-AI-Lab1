@@ -117,8 +117,47 @@ class AIService:
 
         Logger.info(f"CONVERSATION MODE: {mode}")
         return f"{state_instruction}\nCurrent student profile: {profile_data}"
+
+    # --- Ephemeral Role Session Factory (for Q2/Q3 Multi-Agent Teams without touching user histories) ---
+    def create_ephemeral_role_session(
+        self,
+        role_id: str,
+        role_instructions: str,
+        model_name: str = "qwen2.5:7b",
+        allowed_tools: set[str] | None = None,
+        use_native_tools: bool = False,
+    ) -> ChatSession:
+        """
+        Create an isolated, non-persisted ChatSession for a specialized team role
+        (e.g., Specialist A, Specialist B, Manager) without polluting user chat histories.
+        """
+        def role_tool_filter(
+            _uid: str | None,
+            all_schemas: list[ChatCompletionToolUnionParam],
+        ) -> list[ChatCompletionToolUnionParam]:
+            if not allowed_tools:
+                return []
+            return [
+                s for s in all_schemas
+                if s.get("function", {}).get("name") in allowed_tools
+            ]
+
+        session = ChatSession(
+            self.__client,
+            model_name,
+            instructions=role_instructions,
+            user_id=role_id,
+            user_name=role_id,
+            histories=[],
+            tool_schemas=self.__tool_schemas,
+            state_provider=None,
+            tool_filter=role_tool_filter,
+            use_native_tools=use_native_tools,
+        )
+        session.pass_service(self, toolbox=self.__toolbox)
+        return session
     
-    # --- Chat Engage API ---
+    # --- Standard Multi-User Chat Engage API ---
     def get_chat_session(self, user_id: str, user_name: str | None = None) -> ChatSession:
         if user_id not in self.__chat_sessions:
             prev_histories = self.__session_histories.get(user_id, [])

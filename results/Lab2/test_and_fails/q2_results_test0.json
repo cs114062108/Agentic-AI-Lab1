@@ -1,0 +1,752 @@
+{
+  "team_models": {
+    "specialist_tech": "qwen2.5:7b",
+    "specialist_creative_cross": "qwen2.5:7b",
+    "llm_manager": "qwen2.5:7b"
+  },
+  "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+  "role_prompts": {
+    "specialist_tech": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- Use `search_courses` (and optionally `get_course`) to find real, active courses.\n- Focus on core technical/computing topics (e.g., query=\"artificial intelligence\", \"computing\", or department=\"CS\"/\"EECS\").\n- When finishing, return ONLY valid JSON in this exact format:\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<brief summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+    "specialist_creative_cross": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary/general education departments outside pure CS.\n\nRules:\n- Use `search_courses` (and optionally `get_course`) to find real, active courses in different departments (e.g., query=\"design\", \"media\", \"art\", or department=\"GE\"/\"ISS\"/\"IPT\").\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid JSON in this exact format:\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<brief summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+    "llm_manager": "You are the LLM Manager of a three-role university course advising team.\nYou have NO search tools. You must select a final shortlist of THREE (3) distinct real courses strictly from the candidates on the Shared Blackboard.\n\nSelection Requirements:\n1. Select exactly 3 distinct course IDs from the provided candidate list.\n2. The 3 selected courses MUST span at least TWO (2) different departments.\n3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.\n4. Provide a short reason for each selected course based on the student's interests and Blackboard metadata.\n\nOutput Format:\nRespond with ONLY a single valid JSON object (no markdown fences, no extra text):\n{\n  \"selected_courses\": [\n    {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n    {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n    {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"}\n  ],\n  \"rejected_notes\": \"<brief explanation of why other candidates were not selected>\"\n}\n"
+  },
+  "specialists": {
+    "specialist_tech": {
+      "model_calls_used": 3,
+      "proposed_candidates": [
+        {
+          "course_id": "11510BME 504400",
+          "department": "BME",
+          "title_zh": "前瞻生物醫學技術概論",
+          "title_en": "Introduction of Frontier Biomedical Technology",
+          "credits": 2
+        },
+        {
+          "course_id": "11510BME 505200",
+          "department": "BME",
+          "title_zh": "柔性生醫光電感測及技術應用",
+          "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+          "credits": 3
+        },
+        {
+          "course_id": "11510BMES233100",
+          "department": "BMES",
+          "title_zh": "醫學工程與科技之專業英語",
+          "title_en": "English for Biomedical Engineering and Technology",
+          "credits": 1
+        },
+        {
+          "course_id": "11510CHE 301000",
+          "department": "CHE",
+          "title_zh": "能源科技與環境概論",
+          "title_en": "Introduction to Energy Technology and Environment",
+          "credits": 2
+        },
+        {
+          "course_id": "11510CHE 455200",
+          "department": "CHE",
+          "title_zh": "生物技術概論",
+          "title_en": "Introduction to Biotechnology",
+          "credits": 3
+        },
+        {
+          "course_id": "11510CS 531300",
+          "department": "CS",
+          "title_zh": "計算生物學",
+          "title_en": "Computing Biology",
+          "credits": 3
+        },
+        {
+          "course_id": "11510CS 539100",
+          "department": "CS",
+          "title_zh": "量子計算概論",
+          "title_en": "Introduction to quantum computing",
+          "credits": 3
+        },
+        {
+          "course_id": "11510CS 543400",
+          "department": "CS",
+          "title_zh": "進階高效能計算叢集電腦實務",
+          "title_en": "Advanced High Performance Computing Cluster Practice",
+          "credits": 3
+        },
+        {
+          "course_id": "11510CS 724600",
+          "department": "CS",
+          "title_zh": "行動計算專題",
+          "title_en": "Special Topics in Mobile Computing",
+          "credits": 2
+        },
+        {
+          "course_id": "11510EC 549100",
+          "department": "EC",
+          "title_zh": "人工智慧運算架構與系統一",
+          "title_en": "AI Computing Architecture and System (I)",
+          "credits": 2
+        },
+        {
+          "course_id": "11510AIA 400100",
+          "department": "AIA",
+          "title_zh": "人工智慧導論--成大",
+          "title_en": "Introduction to Artificial Intelligence--NCKU",
+          "credits": 3
+        },
+        {
+          "course_id": "11510BMES532500",
+          "department": "BMES",
+          "title_zh": "人工智慧於醫學影像之應用",
+          "title_en": "Application of artificial intelligence in medical image",
+          "credits": 3
+        },
+        {
+          "course_id": "11510CHE 525000",
+          "department": "CHE",
+          "title_zh": "化工中的數據科學與人工智慧",
+          "title_en": "Data science and artificial intelligence in chemical engineering",
+          "credits": 3
+        },
+        {
+          "course_id": "11510CS 110400",
+          "department": "CS",
+          "title_zh": "關鍵科技探索：人工智慧(磨課師)",
+          "title_en": "Key Technology Exploration: Artificial Intelligence (MOOC)",
+          "credits": 0.5
+        },
+        {
+          "course_id": "11510GE 182200",
+          "department": "GE",
+          "title_zh": "人工智慧技術與應用概論",
+          "title_en": "Introduction to Artificial Intelligence Technology and Applications",
+          "credits": 2
+        }
+      ],
+      "final_summary": null,
+      "tool_trace": [
+        {
+          "model_call": 0,
+          "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"technology\", \"limit\": 5}}",
+          "parsed_action": {
+            "action": "call_tool",
+            "tool": "search_courses",
+            "arguments": {
+              "query": "technology",
+              "limit": 5
+            }
+          },
+          "tool_name": "search_courses",
+          "tool_arguments": {
+            "query": "technology",
+            "limit": 5
+          },
+          "tool_observation": {
+            "status": "ok",
+            "query": "technology",
+            "department": null,
+            "returned_count": 5,
+            "results": [
+              {
+                "course_id": "11510BME 504400",
+                "department": "BME",
+                "title_zh": "前瞻生物醫學技術概論",
+                "title_en": "Introduction of Frontier Biomedical Technology",
+                "credits": 2
+              },
+              {
+                "course_id": "11510BME 505200",
+                "department": "BME",
+                "title_zh": "柔性生醫光電感測及技術應用",
+                "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+                "credits": 3
+              },
+              {
+                "course_id": "11510BMES233100",
+                "department": "BMES",
+                "title_zh": "醫學工程與科技之專業英語",
+                "title_en": "English for Biomedical Engineering and Technology",
+                "credits": 1
+              },
+              {
+                "course_id": "11510CHE 301000",
+                "department": "CHE",
+                "title_zh": "能源科技與環境概論",
+                "title_en": "Introduction to Energy Technology and Environment",
+                "credits": 2
+              },
+              {
+                "course_id": "11510CHE 455200",
+                "department": "CHE",
+                "title_zh": "生物技術概論",
+                "title_en": "Introduction to Biotechnology",
+                "credits": 3
+              }
+            ]
+          }
+        },
+        {
+          "model_call": 1,
+          "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"computing\", \"limit\": 5}}",
+          "parsed_action": {
+            "action": "call_tool",
+            "tool": "search_courses",
+            "arguments": {
+              "query": "computing",
+              "limit": 5
+            }
+          },
+          "tool_name": "search_courses",
+          "tool_arguments": {
+            "query": "computing",
+            "limit": 5
+          },
+          "tool_observation": {
+            "status": "ok",
+            "query": "computing",
+            "department": null,
+            "returned_count": 5,
+            "results": [
+              {
+                "course_id": "11510CS 531300",
+                "department": "CS",
+                "title_zh": "計算生物學",
+                "title_en": "Computing Biology",
+                "credits": 3
+              },
+              {
+                "course_id": "11510CS 539100",
+                "department": "CS",
+                "title_zh": "量子計算概論",
+                "title_en": "Introduction to quantum computing",
+                "credits": 3
+              },
+              {
+                "course_id": "11510CS 543400",
+                "department": "CS",
+                "title_zh": "進階高效能計算叢集電腦實務",
+                "title_en": "Advanced High Performance Computing Cluster Practice",
+                "credits": 3
+              },
+              {
+                "course_id": "11510CS 724600",
+                "department": "CS",
+                "title_zh": "行動計算專題",
+                "title_en": "Special Topics in Mobile Computing",
+                "credits": 2
+              },
+              {
+                "course_id": "11510EC 549100",
+                "department": "EC",
+                "title_zh": "人工智慧運算架構與系統一",
+                "title_en": "AI Computing Architecture and System (I)",
+                "credits": 2
+              }
+            ]
+          }
+        },
+        {
+          "model_call": 2,
+          "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"artificial intelligence\", \"limit\": 5}}",
+          "parsed_action": {
+            "action": "call_tool",
+            "tool": "search_courses",
+            "arguments": {
+              "query": "artificial intelligence",
+              "limit": 5
+            }
+          },
+          "tool_name": "search_courses",
+          "tool_arguments": {
+            "query": "artificial intelligence",
+            "limit": 5
+          },
+          "tool_observation": {
+            "status": "ok",
+            "query": "artificial intelligence",
+            "department": null,
+            "returned_count": 5,
+            "results": [
+              {
+                "course_id": "11510AIA 400100",
+                "department": "AIA",
+                "title_zh": "人工智慧導論--成大",
+                "title_en": "Introduction to Artificial Intelligence--NCKU",
+                "credits": 3
+              },
+              {
+                "course_id": "11510BMES532500",
+                "department": "BMES",
+                "title_zh": "人工智慧於醫學影像之應用",
+                "title_en": "Application of artificial intelligence in medical image",
+                "credits": 3
+              },
+              {
+                "course_id": "11510CHE 525000",
+                "department": "CHE",
+                "title_zh": "化工中的數據科學與人工智慧",
+                "title_en": "Data science and artificial intelligence in chemical engineering",
+                "credits": 3
+              },
+              {
+                "course_id": "11510CS 110400",
+                "department": "CS",
+                "title_zh": "關鍵科技探索：人工智慧(磨課師)",
+                "title_en": "Key Technology Exploration: Artificial Intelligence (MOOC)",
+                "credits": 0.5
+              },
+              {
+                "course_id": "11510GE 182200",
+                "department": "GE",
+                "title_zh": "人工智慧技術與應用概論",
+                "title_en": "Introduction to Artificial Intelligence Technology and Applications",
+                "credits": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "specialist_creative_cross": {
+      "model_calls_used": 3,
+      "proposed_candidates": [
+        {
+          "course_id": "11510GE 101200",
+          "department": "GE",
+          "title_zh": "工業4.0與發展趨勢概論",
+          "title_en": "Introduction to the development trend of the Industry 4.0",
+          "credits": 2
+        },
+        {
+          "course_id": "11510GE 103200",
+          "department": "GE",
+          "title_zh": "永續發展",
+          "title_en": "Sustainable Development",
+          "credits": 3
+        },
+        {
+          "course_id": "11510GE 106600",
+          "department": "GE",
+          "title_zh": "設計繪畫",
+          "title_en": "Design Drawing",
+          "credits": 2
+        }
+      ],
+      "final_summary": null,
+      "tool_trace": [
+        {
+          "model_call": 0,
+          "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"creative media\", \"department\": \"\", \"limit\": 3}}",
+          "parsed_action": {
+            "action": "call_tool",
+            "tool": "search_courses",
+            "arguments": {
+              "query": "creative media",
+              "department": "",
+              "limit": 3
+            }
+          },
+          "tool_name": "search_courses",
+          "tool_arguments": {
+            "query": "creative media",
+            "department": "",
+            "limit": 3
+          },
+          "tool_observation": {
+            "status": "ok",
+            "query": "creative media",
+            "department": null,
+            "returned_count": 0,
+            "results": []
+          }
+        },
+        {
+          "model_call": 1,
+          "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"\", \"department\": \"GE\", \"limit\": 3}}",
+          "parsed_action": {
+            "action": "call_tool",
+            "tool": "search_courses",
+            "arguments": {
+              "query": "",
+              "department": "GE",
+              "limit": 3
+            }
+          },
+          "tool_name": "search_courses",
+          "tool_arguments": {
+            "query": "",
+            "department": "GE",
+            "limit": 3
+          },
+          "tool_observation": {
+            "status": "ok",
+            "query": "",
+            "department": "GE",
+            "returned_count": 3,
+            "results": [
+              {
+                "course_id": "11510GE 101200",
+                "department": "GE",
+                "title_zh": "工業4.0與發展趨勢概論",
+                "title_en": "Introduction to the development trend of the Industry 4.0",
+                "credits": 2
+              },
+              {
+                "course_id": "11510GE 103200",
+                "department": "GE",
+                "title_zh": "永續發展",
+                "title_en": "Sustainable Development",
+                "credits": 3
+              },
+              {
+                "course_id": "11510GE 106600",
+                "department": "GE",
+                "title_zh": "設計繪畫",
+                "title_en": "Design Drawing",
+                "credits": 2
+              }
+            ]
+          }
+        },
+        {
+          "model_call": 2,
+          "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"\", \"department\": \"ART\", \"limit\": 3}}",
+          "parsed_action": {
+            "action": "call_tool",
+            "tool": "search_courses",
+            "arguments": {
+              "query": "",
+              "department": "ART",
+              "limit": 3
+            }
+          },
+          "tool_name": "search_courses",
+          "tool_arguments": {
+            "query": "",
+            "department": "ART",
+            "limit": 3
+          },
+          "tool_observation": {
+            "status": "ok",
+            "query": "",
+            "department": "ART",
+            "returned_count": 0,
+            "results": []
+          }
+        }
+      ]
+    }
+  },
+  "shared_blackboard": {
+    "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+    "candidate_ids": [
+      "11510BME 504400",
+      "11510BME 505200",
+      "11510BMES233100",
+      "11510CHE 301000",
+      "11510CHE 455200",
+      "11510CS 531300",
+      "11510CS 539100",
+      "11510CS 543400",
+      "11510CS 724600",
+      "11510EC 549100",
+      "11510AIA 400100",
+      "11510BMES532500",
+      "11510CHE 525000",
+      "11510CS 110400",
+      "11510GE 182200",
+      "11510GE 101200",
+      "11510GE 103200",
+      "11510GE 106600"
+    ],
+    "candidates": {
+      "11510BME 504400": {
+        "course_id": "11510BME 504400",
+        "department": "BME",
+        "title_zh": "前瞻生物醫學技術概論",
+        "title_en": "Introduction of Frontier Biomedical Technology",
+        "credits": 2
+      },
+      "11510BME 505200": {
+        "course_id": "11510BME 505200",
+        "department": "BME",
+        "title_zh": "柔性生醫光電感測及技術應用",
+        "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+        "credits": 3
+      },
+      "11510BMES233100": {
+        "course_id": "11510BMES233100",
+        "department": "BMES",
+        "title_zh": "醫學工程與科技之專業英語",
+        "title_en": "English for Biomedical Engineering and Technology",
+        "credits": 1
+      },
+      "11510CHE 301000": {
+        "course_id": "11510CHE 301000",
+        "department": "CHE",
+        "title_zh": "能源科技與環境概論",
+        "title_en": "Introduction to Energy Technology and Environment",
+        "credits": 2
+      },
+      "11510CHE 455200": {
+        "course_id": "11510CHE 455200",
+        "department": "CHE",
+        "title_zh": "生物技術概論",
+        "title_en": "Introduction to Biotechnology",
+        "credits": 3
+      },
+      "11510CS 531300": {
+        "course_id": "11510CS 531300",
+        "department": "CS",
+        "title_zh": "計算生物學",
+        "title_en": "Computing Biology",
+        "credits": 3
+      },
+      "11510CS 539100": {
+        "course_id": "11510CS 539100",
+        "department": "CS",
+        "title_zh": "量子計算概論",
+        "title_en": "Introduction to quantum computing",
+        "credits": 3
+      },
+      "11510CS 543400": {
+        "course_id": "11510CS 543400",
+        "department": "CS",
+        "title_zh": "進階高效能計算叢集電腦實務",
+        "title_en": "Advanced High Performance Computing Cluster Practice",
+        "credits": 3
+      },
+      "11510CS 724600": {
+        "course_id": "11510CS 724600",
+        "department": "CS",
+        "title_zh": "行動計算專題",
+        "title_en": "Special Topics in Mobile Computing",
+        "credits": 2
+      },
+      "11510EC 549100": {
+        "course_id": "11510EC 549100",
+        "department": "EC",
+        "title_zh": "人工智慧運算架構與系統一",
+        "title_en": "AI Computing Architecture and System (I)",
+        "credits": 2
+      },
+      "11510AIA 400100": {
+        "course_id": "11510AIA 400100",
+        "department": "AIA",
+        "title_zh": "人工智慧導論--成大",
+        "title_en": "Introduction to Artificial Intelligence--NCKU",
+        "credits": 3
+      },
+      "11510BMES532500": {
+        "course_id": "11510BMES532500",
+        "department": "BMES",
+        "title_zh": "人工智慧於醫學影像之應用",
+        "title_en": "Application of artificial intelligence in medical image",
+        "credits": 3
+      },
+      "11510CHE 525000": {
+        "course_id": "11510CHE 525000",
+        "department": "CHE",
+        "title_zh": "化工中的數據科學與人工智慧",
+        "title_en": "Data science and artificial intelligence in chemical engineering",
+        "credits": 3
+      },
+      "11510CS 110400": {
+        "course_id": "11510CS 110400",
+        "department": "CS",
+        "title_zh": "關鍵科技探索：人工智慧(磨課師)",
+        "title_en": "Key Technology Exploration: Artificial Intelligence (MOOC)",
+        "credits": 0.5
+      },
+      "11510GE 182200": {
+        "course_id": "11510GE 182200",
+        "department": "GE",
+        "title_zh": "人工智慧技術與應用概論",
+        "title_en": "Introduction to Artificial Intelligence Technology and Applications",
+        "credits": 2
+      },
+      "11510GE 101200": {
+        "course_id": "11510GE 101200",
+        "department": "GE",
+        "title_zh": "工業4.0與發展趨勢概論",
+        "title_en": "Introduction to the development trend of the Industry 4.0",
+        "credits": 2
+      },
+      "11510GE 103200": {
+        "course_id": "11510GE 103200",
+        "department": "GE",
+        "title_zh": "永續發展",
+        "title_en": "Sustainable Development",
+        "credits": 3
+      },
+      "11510GE 106600": {
+        "course_id": "11510GE 106600",
+        "department": "GE",
+        "title_zh": "設計繪畫",
+        "title_en": "Design Drawing",
+        "credits": 2
+      }
+    },
+    "proposed_by": {
+      "11510BME 504400": [
+        "specialist_tech"
+      ],
+      "11510BME 505200": [
+        "specialist_tech"
+      ],
+      "11510BMES233100": [
+        "specialist_tech"
+      ],
+      "11510CHE 301000": [
+        "specialist_tech"
+      ],
+      "11510CHE 455200": [
+        "specialist_tech"
+      ],
+      "11510CS 531300": [
+        "specialist_tech"
+      ],
+      "11510CS 539100": [
+        "specialist_tech"
+      ],
+      "11510CS 543400": [
+        "specialist_tech"
+      ],
+      "11510CS 724600": [
+        "specialist_tech"
+      ],
+      "11510EC 549100": [
+        "specialist_tech"
+      ],
+      "11510AIA 400100": [
+        "specialist_tech"
+      ],
+      "11510BMES532500": [
+        "specialist_tech"
+      ],
+      "11510CHE 525000": [
+        "specialist_tech"
+      ],
+      "11510CS 110400": [
+        "specialist_tech"
+      ],
+      "11510GE 182200": [
+        "specialist_tech"
+      ],
+      "11510GE 101200": [
+        "specialist_creative_cross"
+      ],
+      "11510GE 103200": [
+        "specialist_creative_cross"
+      ],
+      "11510GE 106600": [
+        "specialist_creative_cross"
+      ]
+    },
+    "selected_ids": [
+      "11510CS 531300",
+      "11510GE 106600",
+      "11510CHE 525000"
+    ],
+    "role_inputs": {
+      "specialist_tech": {
+        "system_prompt": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- Use `search_courses` (and optionally `get_course`) to find real, active courses.\n- Focus on core technical/computing topics (e.g., query=\"artificial intelligence\", \"computing\", or department=\"CS\"/\"EECS\").\n- When finishing, return ONLY valid JSON in this exact format:\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<brief summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+        "user_prompt": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses related to technology, computing, or AI.",
+        "allowed_tools": [
+          "search_courses",
+          "get_course"
+        ]
+      },
+      "specialist_creative_cross": {
+        "system_prompt": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary/general education departments outside pure CS.\n\nRules:\n- Use `search_courses` (and optionally `get_course`) to find real, active courses in different departments (e.g., query=\"design\", \"media\", \"art\", or department=\"GE\"/\"ISS\"/\"IPT\").\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid JSON in this exact format:\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<brief summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+        "user_prompt": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses in creative media, design, art, or other non-CS departments (already proposed IDs to diversify from: ['11510BME 504400', '11510BME 505200', '11510BMES233100', '11510CHE 301000', '11510CHE 455200', '11510CS 531300', '11510CS 539100', '11510CS 543400', '11510CS 724600', '11510EC 549100', '11510AIA 400100', '11510BMES532500', '11510CHE 525000', '11510CS 110400', '11510GE 182200']).",
+        "allowed_tools": [
+          "search_courses",
+          "get_course"
+        ]
+      },
+      "llm_manager": {
+        "system_prompt": "You are the LLM Manager of a three-role university course advising team.\nYou have NO search tools. You must select a final shortlist of THREE (3) distinct real courses strictly from the candidates on the Shared Blackboard.\n\nSelection Requirements:\n1. Select exactly 3 distinct course IDs from the provided candidate list.\n2. The 3 selected courses MUST span at least TWO (2) different departments.\n3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.\n4. Provide a short reason for each selected course based on the student's interests and Blackboard metadata.\n\nOutput Format:\nRespond with ONLY a single valid JSON object (no markdown fences, no extra text):\n{\n  \"selected_courses\": [\n    {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n    {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n    {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"}\n  ],\n  \"rejected_notes\": \"<brief explanation of why other candidates were not selected>\"\n}\n",
+        "user_prompt": "Review the Shared Blackboard candidates below and select the final 3 distinct courses across at least 2 departments:\n\n{\n  \"student_request\": \"I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\",\n  \"candidates\": [\n    {\n      \"course_id\": \"11510BME 504400\",\n      \"department\": \"BME\",\n      \"title_zh\": \"前瞻生物醫學技術概論\",\n      \"title_en\": \"Introduction of Frontier Biomedical Technology\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BME 505200\",\n      \"department\": \"BME\",\n      \"title_zh\": \"柔性生醫光電感測及技術應用\",\n      \"title_en\": \"Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES233100\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"醫學工程與科技之專業英語\",\n      \"title_en\": \"English for Biomedical Engineering and Technology\",\n      \"credits\": 1,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CHE 301000\",\n      \"department\": \"CHE\",\n      \"title_zh\": \"能源科技與環境概論\",\n      \"title_en\": \"Introduction to Energy Technology and Environment\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CHE 455200\",\n      \"department\": \"CHE\",\n      \"title_zh\": \"生物技術概論\",\n      \"title_en\": \"Introduction to Biotechnology\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CS 531300\",\n      \"department\": \"CS\",\n      \"title_zh\": \"計算生物學\",\n      \"title_en\": \"Computing Biology\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CS 539100\",\n      \"department\": \"CS\",\n      \"title_zh\": \"量子計算概論\",\n      \"title_en\": \"Introduction to quantum computing\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CS 543400\",\n      \"department\": \"CS\",\n      \"title_zh\": \"進階高效能計算叢集電腦實務\",\n      \"title_en\": \"Advanced High Performance Computing Cluster Practice\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CS 724600\",\n      \"department\": \"CS\",\n      \"title_zh\": \"行動計算專題\",\n      \"title_en\": \"Special Topics in Mobile Computing\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510EC 549100\",\n      \"department\": \"EC\",\n      \"title_zh\": \"人工智慧運算架構與系統一\",\n      \"title_en\": \"AI Computing Architecture and System (I)\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510AIA 400100\",\n      \"department\": \"AIA\",\n      \"title_zh\": \"人工智慧導論--成大\",\n      \"title_en\": \"Introduction to Artificial Intelligence--NCKU\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES532500\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"人工智慧於醫學影像之應用\",\n      \"title_en\": \"Application of artificial intelligence in medical image\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CHE 525000\",\n      \"department\": \"CHE\",\n      \"title_zh\": \"化工中的數據科學與人工智慧\",\n      \"title_en\": \"Data science and artificial intelligence in chemical engineering\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510CS 110400\",\n      \"department\": \"CS\",\n      \"title_zh\": \"關鍵科技探索：人工智慧(磨課師)\",\n      \"title_en\": \"Key Technology Exploration: Artificial Intelligence (MOOC)\",\n      \"credits\": 0.5,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510GE 182200\",\n      \"department\": \"GE\",\n      \"title_zh\": \"人工智慧技術與應用概論\",\n      \"title_en\": \"Introduction to Artificial Intelligence Technology and Applications\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510GE 101200\",\n      \"department\": \"GE\",\n      \"title_zh\": \"工業4.0與發展趨勢概論\",\n      \"title_en\": \"Introduction to the development trend of the Industry 4.0\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    },\n    {\n      \"course_id\": \"11510GE 103200\",\n      \"department\": \"GE\",\n      \"title_zh\": \"永續發展\",\n      \"title_en\": \"Sustainable Development\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    },\n    {\n      \"course_id\": \"11510GE 106600\",\n      \"department\": \"GE\",\n      \"title_zh\": \"設計繪畫\",\n      \"title_en\": \"Design Drawing\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    }\n  ]\n}",
+        "allowed_tools": []
+      }
+    }
+  },
+  "manager_decision": {
+    "raw_model_output": "{\n  \"selected_courses\": [\n    {\"course_id\": \"11510CS 531300\", \"department\": \"CS\", \"reason\": \"這門課程介紹計算生物學，結合了學生對技術的興趣和對生物醫學領域的探索。\"},\n    {\"course_id\": \"11510GE 106600\", \"department\": \"GE\", \"reason\": \"這門課程教授設計繪畫，提供學生在創意媒體方面所需的視覺表達技能。\"},\n    {\"course_id\": \"11510CHE 525000\", \"department\": \"CHE\", \"reason\": \"這門課程探討化工中的數據科學與人工智慧，涵蓋了學生對技術和化學工程的興趣。\"}\n  ],\n  \"rejected_notes\": \"其他課程雖然有趣，但大多集中在單一領域，未能滿足跨兩個不同部門的要求。\"\n}",
+    "parsed_decision": {
+      "selected_courses": [
+        {
+          "course_id": "11510CS 531300",
+          "department": "CS",
+          "reason": "這門課程介紹計算生物學，結合了學生對技術的興趣和對生物醫學領域的探索。"
+        },
+        {
+          "course_id": "11510GE 106600",
+          "department": "GE",
+          "reason": "這門課程教授設計繪畫，提供學生在創意媒體方面所需的視覺表達技能。"
+        },
+        {
+          "course_id": "11510CHE 525000",
+          "department": "CHE",
+          "reason": "這門課程探討化工中的數據科學與人工智慧，涵蓋了學生對技術和化學工程的興趣。"
+        }
+      ],
+      "rejected_notes": "其他課程雖然有趣，但大多集中在單一領域，未能滿足跨兩個不同部門的要求。"
+    },
+    "accepted_candidate_ids": [
+      "11510CS 531300",
+      "11510GE 106600",
+      "11510CHE 525000"
+    ],
+    "rejected_candidate_ids": [
+      "11510BME 504400",
+      "11510BME 505200",
+      "11510BMES233100",
+      "11510CHE 301000",
+      "11510CHE 455200",
+      "11510CS 539100",
+      "11510CS 543400",
+      "11510CS 724600",
+      "11510EC 549100",
+      "11510AIA 400100",
+      "11510BMES532500",
+      "11510CS 110400",
+      "11510GE 182200",
+      "11510GE 101200",
+      "11510GE 103200"
+    ]
+  },
+  "shortlist_verification": {
+    "passed": true,
+    "selected_count": 3,
+    "distinct_count": 3,
+    "departments_represented": [
+      "CHE",
+      "CS",
+      "GE"
+    ],
+    "department_count": 3,
+    "issues": [],
+    "verified_courses": [
+      {
+        "course_id": "11510CS 531300",
+        "department": "CS",
+        "title_zh": "計算生物學",
+        "title_en": "Computing Biology",
+        "credits": 3
+      },
+      {
+        "course_id": "11510GE 106600",
+        "department": "GE",
+        "title_zh": "設計繪畫",
+        "title_en": "Design Drawing",
+        "credits": 2
+      },
+      {
+        "course_id": "11510CHE 525000",
+        "department": "CHE",
+        "title_zh": "化工中的數據科學與人工智慧",
+        "title_en": "Data science and artificial intelligence in chemical engineering",
+        "credits": 3
+      }
+    ]
+  }
+}
