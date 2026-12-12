@@ -17,18 +17,21 @@ SPECIALIST_TECH_PROMPT = """You are Specialist A (Core Technology & Computing Se
 Your responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.
 
 Rules:
-- Use `search_courses` (and optionally `get_course`) to find real, active courses.
-- Focus on core technical/computing topics (e.g., query="artificial intelligence", "computing", or department="CS"/"EECS").
+- You have a strict budget of at most TWO (2) model calls total:
+  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query="computing" or query="intelligence") OR a SINGLE department code (e.g., department="CS" or department="EECS"). NEVER pass comma-separated keywords or multiple departments.
+  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.
 - When finishing, return ONLY valid JSON in this exact format:
   {"action": "finish", "course_ids": ["<real_id_1>", "<real_id_2>"], "answer": "<brief summary of proposed courses>"}
 - Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.
 """
 
 SPECIALIST_CREATIVE_CROSS_PROMPT = """You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.
-Your responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary/general education departments outside pure CS.
+Your responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary departments outside pure CS.
 
 Rules:
-- Use `search_courses` (and optionally `get_course`) to find real, active courses in different departments (e.g., query="design", "media", "art", or department="GE"/"ISS"/"IPT").
+- You have a strict budget of at most TWO (2) model calls total:
+  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query="design" or query="media" or query="art") OR a SINGLE non-CS department code (e.g., department="GE" or department="ISS"). NEVER pass comma-separated keywords or multiple departments.
+  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.
 - Ensure your candidates bring departmental diversity compared to core CS courses.
 - When finishing, return ONLY valid JSON in this exact format:
   {"action": "finish", "course_ids": ["<real_id_1>", "<real_id_2>"], "answer": "<brief summary of proposed courses>"}
@@ -219,9 +222,10 @@ def run_q2_team() -> dict[str, object]:
         use_native_tools=False,
     )
     trace_a: list[dict[str, object]] = []
-    Logger.info(f"[Q2 Team] Running {spec_a_id} with model [{TEAM_MODEL}] (max 2 calls)...")
+    Logger.info(f"[Q2 Team] Running {spec_a_id} with model [{TEAM_MODEL}] (max 2 model calls)...")
+    # max_tool_rounds=1 allows 1 tool call + 1 final finish response = 2 model calls total
     spec_a_answer = spec_a_session.send_chat_sync(
-        spec_a_task, max_tool_rounds=2, trace_out=trace_a
+        spec_a_task, max_tool_rounds=1, trace_out=trace_a
     )
     candidates_a = _extract_verified_candidates_from_trace(trace_a)
 
@@ -392,7 +396,7 @@ def run_q2_team() -> dict[str, object]:
         "shortlist_verification": verification,
     }
 
-    def dump_json_file(file_name: str, dat: dict[str, object]) -> Path:
+    def dump_json_file(file_name: str, dat: dict[str, object] | list[object]) -> Path:
         if not file_name.endswith(".json"):
             file_name += ".json"
         output_path: Path = RESULTS_DIR / file_name

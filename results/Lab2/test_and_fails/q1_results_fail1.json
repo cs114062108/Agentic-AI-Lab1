@@ -1,0 +1,118 @@
+{
+  "model_name": "qwen3-14b",
+  "mode": "prompt_based_json_actions",
+  "snapshot_source": "data/raw_course_snapshot.json",
+  "department_extraction_rule": "Skip optional 5-digit semester prefix (e.g., '11510') and capture leading uppercase alphabetic department code (regex: ^(?:\\d{5})?\\s*([A-Z]+)).",
+  "example_a_interest_search": {
+    "user_request": "I am interested in machine learning. Please find 1 or 2 relevant courses for me.",
+    "final_status": "finished",
+    "total_model_calls": 2,
+    "final_answer": "Here are 1 or 2 relevant courses for you:\n\n1. Course ID: 11510AIA 500200, Title: 機器學習--台大 (Machine Learning--NTU), Credits: 3\n2. Course ID: 11510BAI 500700, Title: 統計與機器學習概論一 (Introduction of Statistics and Machine Learning (I)), Credits: 3\n\nThese courses are related to your interest in machine learning.",
+    "steps": [
+      {
+        "model_call": 0,
+        "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"machine learning\", \"limit\": 2}}",
+        "parsed_action": {
+          "action": "call_tool",
+          "tool": "search_courses",
+          "arguments": {
+            "query": "machine learning",
+            "limit": 2
+          }
+        },
+        "tool_name": "search_courses",
+        "tool_arguments": {
+          "query": "machine learning",
+          "limit": 2
+        },
+        "tool_observation": {
+          "status": "ok",
+          "query": "machine learning",
+          "department": null,
+          "returned_count": 2,
+          "results": [
+            {
+              "course_id": "11510AIA 500200",
+              "department": "AIA",
+              "title_zh": "機器學習--台大",
+              "title_en": "Machine Learning--NTU",
+              "credits": 3
+            },
+            {
+              "course_id": "11510BAI 500700",
+              "department": "BAI",
+              "title_zh": "統計與機器學習概論一",
+              "title_en": "Introduction of Statistics and Machine Learning (I)",
+              "credits": 3
+            }
+          ]
+        }
+      },
+      {
+        "model_call": 1,
+        "raw_model_output": "{\"action\": \"finish\", \"course_ids\": [\"11510AIA 500200\", \"11510BAI 500700\"], \"answer\": \"Here are 1 or 2 relevant courses for you:\\n\\n1. Course ID: 11510AIA 500200, Title: 機器學習--台大 (Machine Learning--NTU), Credits: 3\\n2. Course ID: 11510BAI 500700, Title: 統計與機器學習概論一 (Introduction of Statistics and Machine Learning (I)), Credits: 3\\n\\nThese courses are related to your interest in machine learning.\"}",
+        "parsed_action": {
+          "action": "finish",
+          "course_ids": [
+            "11510AIA 500200",
+            "11510BAI 500700"
+          ],
+          "answer": "Here are 1 or 2 relevant courses for you:\n\n1. Course ID: 11510AIA 500200, Title: 機器學習--台大 (Machine Learning--NTU), Credits: 3\n2. Course ID: 11510BAI 500700, Title: 統計與機器學習概論一 (Introduction of Statistics and Machine Learning (I)), Credits: 3\n\nThese courses are related to your interest in machine learning."
+        },
+        "tool_name": null,
+        "tool_arguments": null,
+        "tool_observation": null
+      }
+    ]
+  },
+  "example_b_exact_course_lookup": {
+    "user_request": "Please give me the exact details (credits, schedule/room, and cancellation status) for course 11510AIA 500200.",
+    "final_status": "finished",
+    "total_model_calls": 2,
+    "final_answer": "以下是課程 11510AIA 500200 的詳細資訊：\n\n- 課程名稱：機器學習--台大 (Machine Learning--NTU)\n- 學分：3\n- 教室/時間：NTU UnivNTU COOL W2W3W4\n- 是否取消：否\n- 取消說明：無",
+    "steps": [
+      {
+        "model_call": 0,
+        "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"get_course\", \"arguments\": {\"course_id\": \"11510AIA 500200\"}}",
+        "parsed_action": {
+          "action": "call_tool",
+          "tool": "get_course",
+          "arguments": {
+            "course_id": "11510AIA 500200"
+          }
+        },
+        "tool_name": "get_course",
+        "tool_arguments": {
+          "course_id": "11510AIA 500200"
+        },
+        "tool_observation": {
+          "status": "ok",
+          "course": {
+            "course_id": "11510AIA 500200",
+            "department": "AIA",
+            "title_zh": "機器學習--台大",
+            "title_en": "Machine Learning--NTU",
+            "credits": 3,
+            "room_time": "NTU UnivNTU COOL W2W3W4",
+            "cancelled": false,
+            "cancel_note": ""
+          }
+        }
+      },
+      {
+        "model_call": 1,
+        "raw_model_output": "{\"action\": \"finish\", \"course_ids\": [\"11510AIA 500200\"], \"answer\": \"以下是課程 11510AIA 500200 的詳細資訊：\\n\\n- 課程名稱：機器學習--台大 (Machine Learning--NTU)\\n- 學分：3\\n- 教室/時間：NTU UnivNTU COOL W2W3W4\\n- 是否取消：否\\n- 取消說明：無\"}",
+        "parsed_action": {
+          "action": "finish",
+          "course_ids": [
+            "11510AIA 500200"
+          ],
+          "answer": "以下是課程 11510AIA 500200 的詳細資訊：\n\n- 課程名稱：機器學習--台大 (Machine Learning--NTU)\n- 學分：3\n- 教室/時間：NTU UnivNTU COOL W2W3W4\n- 是否取消：否\n- 取消說明：無"
+        },
+        "tool_name": null,
+        "tool_arguments": null,
+        "tool_observation": null
+      }
+    ]
+  }
+}
