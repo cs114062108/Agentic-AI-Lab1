@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import json
 import ssl
 import urllib.error
@@ -13,9 +14,10 @@ from src.utils import Logger
 NTHU_OPEN_COURSE_URL = (
     "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json"
 )
-OUTPUT_PATH = Path("data/raw_course_snapshot.json")
-OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
-
+ROOT = Path(os.path.abspath(".")).resolve()
+DATA_DIR = ROOT / "data"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+OUTPUT_PATH = DATA_DIR / "raw_course_snapshot.json"
 
 def fetch_and_save_course_snapshot(
     url: str = NTHU_OPEN_COURSE_URL,
