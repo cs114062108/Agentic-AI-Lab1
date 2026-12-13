@@ -13,3 +13,13 @@ q2_result:
 	scp agent:~/Lab_114062108/results/q2_spec_a.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q2_spec_b.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q2_manager.json results/Lab2/
+
+q4_result:
+	scp agent:~/Lab_114062108/results/q4_results.json results/Lab2/
+	scp agent:~/Lab_114062108/results/q4_mixed_spec_a.json results/Lab2/
+	scp agent:~/Lab_114062108/results/q4_mixed_spec_b.json results/Lab2/
+	scp agent:~/Lab_114062108/results/q4_mixed_manager.json results/Lab2/
+	scp agent:~/Lab_114062108/results/q4_uniform_spec_a.json results/Lab2/
+	scp agent:~/Lab_114062108/results/q4_uniform_spec_b.json results/Lab2/
+	scp agent:~/Lab_114062108/results/q4_uniform_manager.json results/Lab2/
+

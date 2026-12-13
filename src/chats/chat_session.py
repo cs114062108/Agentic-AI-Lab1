@@ -111,11 +111,23 @@ class ChatSession:
         if toolbox:
             self.__tool_box = toolbox
     
+    @property
+    def model_name(self) -> str:
+        return self.__model_name
+    
     def set_model_name(self, model_name: ChatModel | str):
         self.__model_name = model_name
     
     def set_use_native_tools(self, enabled: bool):
         self.__use_native_tools = enabled
+    
+    @property
+    def user_id(self) -> str:
+        return self.__user_id
+    
+    @property
+    def user_name(self) -> str:
+        return self.__user_name
     
     def set_user_name(self, user_name: str | None = None) -> bool:
         modified = False

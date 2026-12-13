@@ -1,0 +1,916 @@
+{
+  "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+  "fixed_controls": {
+    "temperature": 0.2,
+    "max_model_calls_per_specialist": 2,
+    "max_model_calls_manager": 1,
+    "snapshot": "data/raw_course_snapshot.json",
+    "prompts_and_tools_identical": true
+  },
+  "role_to_model_maps": {
+    "configuration_u_uniform": {
+      "specialist_tech": "qwen2.5:7b",
+      "specialist_creative_cross": "qwen2.5:7b",
+      "llm_manager": "qwen2.5:7b"
+    },
+    "configuration_m_mixed": {
+      "specialist_tech": "llama3.1:8b",
+      "specialist_creative_cross": "qwen2.5:7b",
+      "llm_manager": "qwen3-14b"
+    }
+  },
+  "tradeoff_comparison": {
+    "configuration_u_uniform": {
+      "goal_success": true,
+      "grounded_selected_ids": [
+        "11510BME 504400",
+        "11510COM 525200",
+        "11510AES 470200"
+      ],
+      "grounded_count": 3,
+      "departments_represented": [
+        "AES",
+        "BME",
+        "COM"
+      ],
+      "total_model_calls": 5,
+      "total_tool_calls": 2,
+      "total_latency_sec": 16.261,
+      "per_role_latency_sec": {
+        "specialist_tech": 5.2,
+        "specialist_creative_cross": 5.753,
+        "llm_manager": 5.308
+      }
+    },
+    "configuration_m_mixed": {
+      "goal_success": true,
+      "grounded_selected_ids": [
+        "11510BME 505200",
+        "11510AES 470200",
+        "11510BMES544300"
+      ],
+      "grounded_count": 3,
+      "departments_represented": [
+        "AES",
+        "BME",
+        "BMES"
+      ],
+      "total_model_calls": 5,
+      "total_tool_calls": 2,
+      "total_latency_sec": 18.935,
+      "per_role_latency_sec": {
+        "specialist_tech": 3.886,
+        "specialist_creative_cross": 5.593,
+        "llm_manager": 9.455
+      }
+    },
+    "latency_diff_sec_M_minus_U": 2.674
+  },
+  "configuration_u_run": {
+    "team_models": {
+      "specialist_tech": "qwen2.5:7b",
+      "specialist_creative_cross": "qwen2.5:7b",
+      "llm_manager": "qwen2.5:7b"
+    },
+    "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+    "metrics": {
+      "goal_success": true,
+      "grounded_selected_ids": [
+        "11510BME 504400",
+        "11510COM 525200",
+        "11510AES 470200"
+      ],
+      "grounded_count": 3,
+      "departments_represented": [
+        "AES",
+        "BME",
+        "COM"
+      ],
+      "total_model_calls": 5,
+      "total_tool_calls": 2,
+      "total_latency_sec": 16.261,
+      "per_role_latency_sec": {
+        "specialist_tech": 5.2,
+        "specialist_creative_cross": 5.753,
+        "llm_manager": 5.308
+      }
+    },
+    "role_prompts": {
+      "specialist_tech": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query=\"computing\" or query=\"intelligence\") OR a SINGLE department code (e.g., department=\"CS\" or department=\"EECS\"). NEVER pass comma-separated keywords or multiple departments.\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+      "specialist_creative_cross": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary departments outside pure CS.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short word like query=\"design\" or query=\"art\" (DO NOT search multi-word phrases like \"creative media\" which return 0 matches).\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+      "llm_manager": "You are the LLM Manager of a three-role university course advising team.\nYou have NO search tools. You must select a final shortlist of THREE (3) distinct real courses strictly from the candidates on the Shared Blackboard.\n\nSelection Requirements:\n1. Select exactly 3 distinct course IDs from the provided candidate list.\n2. The 3 selected courses MUST span at least TWO (2) different departments.\n3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.\n4. Provide a short single-line reason for each selected course based on the student's interests and Blackboard metadata.\n\nOutput Format:\nWhen finishing, return ONLY valid JSON in the required finish envelope:\n{\n  \"action\": \"finish\",\n  \"course_ids\": [\"<exact_id_1>\", \"<exact_id_2>\", \"<exact_id_3>\"],\n  \"answer\": {\n    \"selected_courses\": [\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"}\n    ],\n    \"rejected_notes\": \"<brief explanation of why other candidates were not selected>\"\n  }\n}\n"
+    },
+    "specialists": {
+      "specialist_tech": {
+        "model": "qwen2.5:7b",
+        "model_calls_used": 2,
+        "tool_calls_used": 1,
+        "latency_sec": 5.2,
+        "proposed_candidates": [
+          {
+            "course_id": "11510BME 504400",
+            "department": "BME",
+            "title_zh": "前瞻生物醫學技術概論",
+            "title_en": "Introduction of Frontier Biomedical Technology",
+            "credits": 2
+          },
+          {
+            "course_id": "11510BME 505200",
+            "department": "BME",
+            "title_zh": "柔性生醫光電感測及技術應用",
+            "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+            "credits": 3
+          },
+          {
+            "course_id": "11510COM 525200",
+            "department": "COM",
+            "title_zh": "金融科技",
+            "title_en": "Financial Technology",
+            "credits": 3
+          }
+        ],
+        "final_summary": "Here are three recommended courses: 1. BME 504400 - Introduction of Frontier Biomedical Technology: This course explores cutting-edge biomedical technologies and their applications. 2. BME 505200 - Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors): This course delves into flexible biomedical sensing technologies and their integration with artificial intelligence. 3. COM 525200 - Financial Technology: This course introduces students to the intersection of finance and technology, focusing on how technological advancements impact financial services.",
+        "tool_trace": [
+          {
+            "model_call": 1,
+            "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"technology\", \"limit\": 6}}",
+            "parsed_action": {
+              "action": "call_tool",
+              "tool": "search_courses",
+              "arguments": {
+                "query": "technology",
+                "limit": 6
+              }
+            },
+            "tool_name": "search_courses",
+            "tool_arguments": {
+              "query": "technology",
+              "limit": 6
+            },
+            "tool_observation": {
+              "status": "ok",
+              "query": "technology",
+              "department": null,
+              "returned_count": 6,
+              "results": [
+                {
+                  "course_id": "11510BME 504400",
+                  "department": "BME",
+                  "title_zh": "前瞻生物醫學技術概論",
+                  "title_en": "Introduction of Frontier Biomedical Technology",
+                  "credits": 2
+                },
+                {
+                  "course_id": "11510BME 505200",
+                  "department": "BME",
+                  "title_zh": "柔性生醫光電感測及技術應用",
+                  "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510BMES233100",
+                  "department": "BMES",
+                  "title_zh": "醫學工程與科技之專業英語",
+                  "title_en": "English for Biomedical Engineering and Technology",
+                  "credits": 1
+                },
+                {
+                  "course_id": "11510CHE 301000",
+                  "department": "CHE",
+                  "title_zh": "能源科技與環境概論",
+                  "title_en": "Introduction to Energy Technology and Environment",
+                  "credits": 2
+                },
+                {
+                  "course_id": "11510CHE 455200",
+                  "department": "CHE",
+                  "title_zh": "生物技術概論",
+                  "title_en": "Introduction to Biotechnology",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510COM 525200",
+                  "department": "COM",
+                  "title_zh": "金融科技",
+                  "title_en": "Financial Technology",
+                  "credits": 3
+                }
+              ]
+            }
+          },
+          {
+            "model_call": 2,
+            "raw_model_output": "{\"action\": \"finish\", \"course_ids\": [\"11510BME 504400\", \"11510BME 505200\", \"11510COM 525200\"], \"answer\": \"Here are three recommended courses: 1. BME 504400 - Introduction of Frontier Biomedical Technology: This course explores cutting-edge biomedical technologies and their applications. 2. BME 505200 - Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors): This course delves into flexible biomedical sensing technologies and their integration with artificial intelligence. 3. COM 525200 - Financial Technology: This course introduces students to the intersection of finance and technology, focusing on how technological advancements impact financial services.\"}",
+            "parsed_action": {
+              "action": "finish",
+              "course_ids": [
+                "11510BME 504400",
+                "11510BME 505200",
+                "11510COM 525200"
+              ],
+              "answer": "Here are three recommended courses: 1. BME 504400 - Introduction of Frontier Biomedical Technology: This course explores cutting-edge biomedical technologies and their applications. 2. BME 505200 - Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors): This course delves into flexible biomedical sensing technologies and their integration with artificial intelligence. 3. COM 525200 - Financial Technology: This course introduces students to the intersection of finance and technology, focusing on how technological advancements impact financial services."
+            },
+            "tool_name": null,
+            "tool_arguments": null,
+            "tool_observation": null
+          }
+        ]
+      },
+      "specialist_creative_cross": {
+        "model": "qwen2.5:7b",
+        "model_calls_used": 2,
+        "tool_calls_used": 1,
+        "latency_sec": 5.753,
+        "proposed_candidates": [
+          {
+            "course_id": "11510AES 470200",
+            "department": "AES",
+            "title_zh": "永續環境治理的設計思考",
+            "title_en": "Design Thinking for Sustainable Environmental Governance",
+            "credits": 3
+          },
+          {
+            "course_id": "11510BMES523500",
+            "department": "BMES",
+            "title_zh": "器官晶片與人工器官設計與應用",
+            "title_en": "Design and Application of Organ on a Chip and Bioartificial Organ",
+            "credits": 3
+          },
+          {
+            "course_id": "11510BMES544300",
+            "department": "BMES",
+            "title_zh": "穿戴式生醫電子裝置設計",
+            "title_en": "Design of Wearable Biomedical Electronic Device",
+            "credits": 3
+          }
+        ],
+        "final_summary": "Here are three courses from different departments that align with your interests in technology and creative media: \n\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve environmental issues sustainably.\n\n2. BMES 523500 - Organ on a Chip and Bioartificial Organ Design: This course focuses on the design and application of organ-on-a-chip technologies and bioartificial organs, blending engineering and biological sciences.\n\n3. BMES 544300 - Wearable Biomedical Electronic Device Design: This course delves into the design of wearable devices for biomedical applications, combining electronics and medical science.",
+        "tool_trace": [
+          {
+            "model_call": 1,
+            "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"design\", \"limit\": 5}}",
+            "parsed_action": {
+              "action": "call_tool",
+              "tool": "search_courses",
+              "arguments": {
+                "query": "design",
+                "limit": 5
+              }
+            },
+            "tool_name": "search_courses",
+            "tool_arguments": {
+              "query": "design",
+              "limit": 5
+            },
+            "tool_observation": {
+              "status": "ok",
+              "query": "design",
+              "department": null,
+              "returned_count": 5,
+              "results": [
+                {
+                  "course_id": "11510AES 470200",
+                  "department": "AES",
+                  "title_zh": "永續環境治理的設計思考",
+                  "title_en": "Design Thinking for Sustainable Environmental Governance",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510BMES523500",
+                  "department": "BMES",
+                  "title_zh": "器官晶片與人工器官設計與應用",
+                  "title_en": "Design and Application of Organ on a Chip and Bioartificial Organ",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510BMES544300",
+                  "department": "BMES",
+                  "title_zh": "穿戴式生醫電子裝置設計",
+                  "title_en": "Design of Wearable Biomedical Electronic Device",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510CHE 415001",
+                  "department": "CHE",
+                  "title_zh": "程序設計",
+                  "title_en": "Process Design",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510CHE 415002",
+                  "department": "CHE",
+                  "title_zh": "程序設計",
+                  "title_en": "Process Design",
+                  "credits": 3
+                }
+              ]
+            }
+          },
+          {
+            "model_call": 2,
+            "raw_model_output": "{\"action\": \"finish\", \"course_ids\": [\"11510AES 470200\", \"11510BMES523500\", \"11510BMES544300\"], \"answer\": \"Here are three courses from different departments that align with your interests in technology and creative media: \\n\\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve environmental issues sustainably.\\n\\n2. BMES 523500 - Organ on a Chip and Bioartificial Organ Design: This course focuses on the design and application of organ-on-a-chip technologies and bioartificial organs, blending engineering and biological sciences.\\n\\n3. BMES 544300 - Wearable Biomedical Electronic Device Design: This course delves into the design of wearable devices for biomedical applications, combining electronics and medical science.\"}",
+            "parsed_action": {
+              "action": "finish",
+              "course_ids": [
+                "11510AES 470200",
+                "11510BMES523500",
+                "11510BMES544300"
+              ],
+              "answer": "Here are three courses from different departments that align with your interests in technology and creative media: \n\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve environmental issues sustainably.\n\n2. BMES 523500 - Organ on a Chip and Bioartificial Organ Design: This course focuses on the design and application of organ-on-a-chip technologies and bioartificial organs, blending engineering and biological sciences.\n\n3. BMES 544300 - Wearable Biomedical Electronic Device Design: This course delves into the design of wearable devices for biomedical applications, combining electronics and medical science."
+            },
+            "tool_name": null,
+            "tool_arguments": null,
+            "tool_observation": null
+          }
+        ]
+      }
+    },
+    "shared_blackboard": {
+      "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+      "candidate_ids": [
+        "11510BME 504400",
+        "11510BME 505200",
+        "11510COM 525200",
+        "11510AES 470200",
+        "11510BMES523500",
+        "11510BMES544300"
+      ],
+      "candidates": {
+        "11510BME 504400": {
+          "course_id": "11510BME 504400",
+          "department": "BME",
+          "title_zh": "前瞻生物醫學技術概論",
+          "title_en": "Introduction of Frontier Biomedical Technology",
+          "credits": 2
+        },
+        "11510BME 505200": {
+          "course_id": "11510BME 505200",
+          "department": "BME",
+          "title_zh": "柔性生醫光電感測及技術應用",
+          "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+          "credits": 3
+        },
+        "11510COM 525200": {
+          "course_id": "11510COM 525200",
+          "department": "COM",
+          "title_zh": "金融科技",
+          "title_en": "Financial Technology",
+          "credits": 3
+        },
+        "11510AES 470200": {
+          "course_id": "11510AES 470200",
+          "department": "AES",
+          "title_zh": "永續環境治理的設計思考",
+          "title_en": "Design Thinking for Sustainable Environmental Governance",
+          "credits": 3
+        },
+        "11510BMES523500": {
+          "course_id": "11510BMES523500",
+          "department": "BMES",
+          "title_zh": "器官晶片與人工器官設計與應用",
+          "title_en": "Design and Application of Organ on a Chip and Bioartificial Organ",
+          "credits": 3
+        },
+        "11510BMES544300": {
+          "course_id": "11510BMES544300",
+          "department": "BMES",
+          "title_zh": "穿戴式生醫電子裝置設計",
+          "title_en": "Design of Wearable Biomedical Electronic Device",
+          "credits": 3
+        }
+      },
+      "proposed_by": {
+        "11510BME 504400": [
+          "specialist_tech"
+        ],
+        "11510BME 505200": [
+          "specialist_tech"
+        ],
+        "11510COM 525200": [
+          "specialist_tech"
+        ],
+        "11510AES 470200": [
+          "specialist_creative_cross"
+        ],
+        "11510BMES523500": [
+          "specialist_creative_cross"
+        ],
+        "11510BMES544300": [
+          "specialist_creative_cross"
+        ]
+      },
+      "selected_ids": [
+        "11510BME 504400",
+        "11510COM 525200",
+        "11510AES 470200"
+      ],
+      "role_inputs": {
+        "specialist_tech": {
+          "system_prompt": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query=\"computing\" or query=\"intelligence\") OR a SINGLE department code (e.g., department=\"CS\" or department=\"EECS\"). NEVER pass comma-separated keywords or multiple departments.\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+          "user_prompt": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses related to technology, computing, or AI.",
+          "allowed_tools": [
+            "search_courses",
+            "get_course"
+          ]
+        },
+        "specialist_creative_cross": {
+          "system_prompt": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary departments outside pure CS.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short word like query=\"design\" or query=\"art\" (DO NOT search multi-word phrases like \"creative media\" which return 0 matches).\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+          "user_prompt": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses in creative media, design, art, or other non-CS departments (already proposed IDs to diversify from: ['11510BME 504400', '11510BME 505200', '11510COM 525200']).",
+          "allowed_tools": [
+            "search_courses",
+            "get_course"
+          ]
+        },
+        "llm_manager": {
+          "system_prompt": "You are the LLM Manager of a three-role university course advising team.\nYou have NO search tools. You must select a final shortlist of THREE (3) distinct real courses strictly from the candidates on the Shared Blackboard.\n\nSelection Requirements:\n1. Select exactly 3 distinct course IDs from the provided candidate list.\n2. The 3 selected courses MUST span at least TWO (2) different departments.\n3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.\n4. Provide a short single-line reason for each selected course based on the student's interests and Blackboard metadata.\n\nOutput Format:\nWhen finishing, return ONLY valid JSON in the required finish envelope:\n{\n  \"action\": \"finish\",\n  \"course_ids\": [\"<exact_id_1>\", \"<exact_id_2>\", \"<exact_id_3>\"],\n  \"answer\": {\n    \"selected_courses\": [\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"}\n    ],\n    \"rejected_notes\": \"<brief explanation of why other candidates were not selected>\"\n  }\n}\n",
+          "user_prompt": "Review the Shared Blackboard candidates below and select the final 3 distinct courses across at least 2 departments:\n\n{\n  \"student_request\": \"I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\",\n  \"candidates\": [\n    {\n      \"course_id\": \"11510BME 504400\",\n      \"department\": \"BME\",\n      \"title_zh\": \"前瞻生物醫學技術概論\",\n      \"title_en\": \"Introduction of Frontier Biomedical Technology\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BME 505200\",\n      \"department\": \"BME\",\n      \"title_zh\": \"柔性生醫光電感測及技術應用\",\n      \"title_en\": \"Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510COM 525200\",\n      \"department\": \"COM\",\n      \"title_zh\": \"金融科技\",\n      \"title_en\": \"Financial Technology\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510AES 470200\",\n      \"department\": \"AES\",\n      \"title_zh\": \"永續環境治理的設計思考\",\n      \"title_en\": \"Design Thinking for Sustainable Environmental Governance\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES523500\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"器官晶片與人工器官設計與應用\",\n      \"title_en\": \"Design and Application of Organ on a Chip and Bioartificial Organ\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES544300\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"穿戴式生醫電子裝置設計\",\n      \"title_en\": \"Design of Wearable Biomedical Electronic Device\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    }\n  ]\n}",
+          "allowed_tools": []
+        }
+      }
+    },
+    "manager_decision": {
+      "model": "qwen2.5:7b",
+      "model_calls_used": 1,
+      "latency_sec": 5.308,
+      "raw_model_output": "{\n  \"action\": \"finish\",\n  \"course_ids\": [\"11510BME 504400\", \"11510COM 525200\", \"11510AES 470200\"],\n  \"answer\": {\n    \"selected_courses\": [\n      {\"course_id\": \"11510BME 504400\", \"department\": \"BME\", \"reason\": \"了解前沿生物医学技术，结合科技与医疗\"},\n      {\"course_id\": \"11510COM 525200\", \"department\": \"COM\", \"reason\": \"探索金融科技，结合技术和金融创新\"},\n      {\"course_id\": \"11510AES 470200\", \"department\": \"AES\", \"reason\": \"学习可持续环境治理的设计思维，结合环保与科技\"}\n    ],\n    \"rejected_notes\": \"其他课程虽然也涉及技术和创意领域，但未能满足跨部门的要求。\"\n  }\n}",
+      "parsed_decision": {
+        "selected_courses": [
+          {
+            "course_id": "11510BME 504400",
+            "department": "BME",
+            "reason": "了解前沿生物医学技术，结合科技与医疗"
+          },
+          {
+            "course_id": "11510COM 525200",
+            "department": "COM",
+            "reason": "探索金融科技，结合技术和金融创新"
+          },
+          {
+            "course_id": "11510AES 470200",
+            "department": "AES",
+            "reason": "学习可持续环境治理的设计思维，结合环保与科技"
+          }
+        ],
+        "rejected_notes": "其他课程虽然也涉及技术和创意领域，但未能满足跨部门的要求。"
+      },
+      "accepted_candidate_ids": [
+        "11510BME 504400",
+        "11510COM 525200",
+        "11510AES 470200"
+      ],
+      "rejected_candidate_ids": [
+        "11510BME 505200",
+        "11510BMES523500",
+        "11510BMES544300"
+      ]
+    },
+    "shortlist_verification": {
+      "passed": true,
+      "selected_count": 3,
+      "distinct_count": 3,
+      "departments_represented": [
+        "AES",
+        "BME",
+        "COM"
+      ],
+      "department_count": 3,
+      "issues": [],
+      "verified_courses": [
+        {
+          "course_id": "11510BME 504400",
+          "department": "BME",
+          "title_zh": "前瞻生物醫學技術概論",
+          "title_en": "Introduction of Frontier Biomedical Technology",
+          "credits": 2
+        },
+        {
+          "course_id": "11510COM 525200",
+          "department": "COM",
+          "title_zh": "金融科技",
+          "title_en": "Financial Technology",
+          "credits": 3
+        },
+        {
+          "course_id": "11510AES 470200",
+          "department": "AES",
+          "title_zh": "永續環境治理的設計思考",
+          "title_en": "Design Thinking for Sustainable Environmental Governance",
+          "credits": 3
+        }
+      ]
+    }
+  },
+  "configuration_m_run": {
+    "team_models": {
+      "specialist_tech": "llama3.1:8b",
+      "specialist_creative_cross": "qwen2.5:7b",
+      "llm_manager": "qwen3-14b"
+    },
+    "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+    "metrics": {
+      "goal_success": true,
+      "grounded_selected_ids": [
+        "11510BME 505200",
+        "11510AES 470200",
+        "11510BMES544300"
+      ],
+      "grounded_count": 3,
+      "departments_represented": [
+        "AES",
+        "BME",
+        "BMES"
+      ],
+      "total_model_calls": 5,
+      "total_tool_calls": 2,
+      "total_latency_sec": 18.935,
+      "per_role_latency_sec": {
+        "specialist_tech": 3.886,
+        "specialist_creative_cross": 5.593,
+        "llm_manager": 9.455
+      }
+    },
+    "role_prompts": {
+      "specialist_tech": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query=\"computing\" or query=\"intelligence\") OR a SINGLE department code (e.g., department=\"CS\" or department=\"EECS\"). NEVER pass comma-separated keywords or multiple departments.\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+      "specialist_creative_cross": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary departments outside pure CS.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short word like query=\"design\" or query=\"art\" (DO NOT search multi-word phrases like \"creative media\" which return 0 matches).\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+      "llm_manager": "You are the LLM Manager of a three-role university course advising team.\nYou have NO search tools. You must select a final shortlist of THREE (3) distinct real courses strictly from the candidates on the Shared Blackboard.\n\nSelection Requirements:\n1. Select exactly 3 distinct course IDs from the provided candidate list.\n2. The 3 selected courses MUST span at least TWO (2) different departments.\n3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.\n4. Provide a short single-line reason for each selected course based on the student's interests and Blackboard metadata.\n\nOutput Format:\nWhen finishing, return ONLY valid JSON in the required finish envelope:\n{\n  \"action\": \"finish\",\n  \"course_ids\": [\"<exact_id_1>\", \"<exact_id_2>\", \"<exact_id_3>\"],\n  \"answer\": {\n    \"selected_courses\": [\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"}\n    ],\n    \"rejected_notes\": \"<brief explanation of why other candidates were not selected>\"\n  }\n}\n"
+    },
+    "specialists": {
+      "specialist_tech": {
+        "model": "llama3.1:8b",
+        "model_calls_used": 2,
+        "tool_calls_used": 1,
+        "latency_sec": 3.886,
+        "proposed_candidates": [
+          {
+            "course_id": "11510BME 504400",
+            "department": "BME",
+            "title_zh": "前瞻生物醫學技術概論",
+            "title_en": "Introduction of Frontier Biomedical Technology",
+            "credits": 2
+          },
+          {
+            "course_id": "11510BME 505200",
+            "department": "BME",
+            "title_zh": "柔性生醫光電感測及技術應用",
+            "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+            "credits": 3
+          },
+          {
+            "course_id": "11510BMES233100",
+            "department": "BMES",
+            "title_zh": "醫學工程與科技之專業英語",
+            "title_en": "English for Biomedical Engineering and Technology",
+            "credits": 1
+          }
+        ],
+        "final_summary": "I recommend the following NTHU courses: Introduction of Frontier Biomedical Technology (BME), Flexible Biomedical Optoelectronic Sensing and Technology Applications (BME), and English for Biomedical Engineering and Technology (BMES). These courses cover various aspects of technology and biomedical engineering, including frontier biomedical technology, flexible sensing, and professional English for biomedical engineering and technology.",
+        "tool_trace": [
+          {
+            "model_call": 1,
+            "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"technology\", \"limit\": 3}}",
+            "parsed_action": {
+              "action": "call_tool",
+              "tool": "search_courses",
+              "arguments": {
+                "query": "technology",
+                "limit": 3
+              }
+            },
+            "tool_name": "search_courses",
+            "tool_arguments": {
+              "query": "technology",
+              "limit": 3
+            },
+            "tool_observation": {
+              "status": "ok",
+              "query": "technology",
+              "department": null,
+              "returned_count": 3,
+              "results": [
+                {
+                  "course_id": "11510BME 504400",
+                  "department": "BME",
+                  "title_zh": "前瞻生物醫學技術概論",
+                  "title_en": "Introduction of Frontier Biomedical Technology",
+                  "credits": 2
+                },
+                {
+                  "course_id": "11510BME 505200",
+                  "department": "BME",
+                  "title_zh": "柔性生醫光電感測及技術應用",
+                  "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510BMES233100",
+                  "department": "BMES",
+                  "title_zh": "醫學工程與科技之專業英語",
+                  "title_en": "English for Biomedical Engineering and Technology",
+                  "credits": 1
+                }
+              ]
+            }
+          },
+          {
+            "model_call": 2,
+            "raw_model_output": "{\"action\": \"finish\", \"course_ids\": [\"11510BME 504400\", \"11510BME 505200\", \"11510BMES233100\"], \"answer\": \"I recommend the following NTHU courses: Introduction of Frontier Biomedical Technology (BME), Flexible Biomedical Optoelectronic Sensing and Technology Applications (BME), and English for Biomedical Engineering and Technology (BMES). These courses cover various aspects of technology and biomedical engineering, including frontier biomedical technology, flexible sensing, and professional English for biomedical engineering and technology.\"}",
+            "parsed_action": {
+              "action": "finish",
+              "course_ids": [
+                "11510BME 504400",
+                "11510BME 505200",
+                "11510BMES233100"
+              ],
+              "answer": "I recommend the following NTHU courses: Introduction of Frontier Biomedical Technology (BME), Flexible Biomedical Optoelectronic Sensing and Technology Applications (BME), and English for Biomedical Engineering and Technology (BMES). These courses cover various aspects of technology and biomedical engineering, including frontier biomedical technology, flexible sensing, and professional English for biomedical engineering and technology."
+            },
+            "tool_name": null,
+            "tool_arguments": null,
+            "tool_observation": null
+          }
+        ]
+      },
+      "specialist_creative_cross": {
+        "model": "qwen2.5:7b",
+        "model_calls_used": 2,
+        "tool_calls_used": 1,
+        "latency_sec": 5.593,
+        "proposed_candidates": [
+          {
+            "course_id": "11510AES 470200",
+            "department": "AES",
+            "title_zh": "永續環境治理的設計思考",
+            "title_en": "Design Thinking for Sustainable Environmental Governance",
+            "credits": 3
+          },
+          {
+            "course_id": "11510BMES523500",
+            "department": "BMES",
+            "title_zh": "器官晶片與人工器官設計與應用",
+            "title_en": "Design and Application of Organ on a Chip and Bioartificial Organ",
+            "credits": 3
+          },
+          {
+            "course_id": "11510BMES544300",
+            "department": "BMES",
+            "title_zh": "穿戴式生醫電子裝置設計",
+            "title_en": "Design of Wearable Biomedical Electronic Device",
+            "credits": 3
+          }
+        ],
+        "final_summary": "Here are three courses from different departments that align with your interests in technology and creative media: \n\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve complex environmental issues.\n\n2. BMES 523500 - Design and Application of Organ on a Chip and Bioartificial Organ: This course focuses on the design and application of microfluidic devices for biomedical research and applications.\n\n3. BMES 544300 - Design of Wearable Biomedical Electronic Device: This course teaches the design principles and techniques for creating wearable electronic devices used in healthcare.",
+        "tool_trace": [
+          {
+            "model_call": 1,
+            "raw_model_output": "{\"action\": \"call_tool\", \"tool\": \"search_courses\", \"arguments\": {\"query\": \"design\", \"limit\": 5}}",
+            "parsed_action": {
+              "action": "call_tool",
+              "tool": "search_courses",
+              "arguments": {
+                "query": "design",
+                "limit": 5
+              }
+            },
+            "tool_name": "search_courses",
+            "tool_arguments": {
+              "query": "design",
+              "limit": 5
+            },
+            "tool_observation": {
+              "status": "ok",
+              "query": "design",
+              "department": null,
+              "returned_count": 5,
+              "results": [
+                {
+                  "course_id": "11510AES 470200",
+                  "department": "AES",
+                  "title_zh": "永續環境治理的設計思考",
+                  "title_en": "Design Thinking for Sustainable Environmental Governance",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510BMES523500",
+                  "department": "BMES",
+                  "title_zh": "器官晶片與人工器官設計與應用",
+                  "title_en": "Design and Application of Organ on a Chip and Bioartificial Organ",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510BMES544300",
+                  "department": "BMES",
+                  "title_zh": "穿戴式生醫電子裝置設計",
+                  "title_en": "Design of Wearable Biomedical Electronic Device",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510CHE 415001",
+                  "department": "CHE",
+                  "title_zh": "程序設計",
+                  "title_en": "Process Design",
+                  "credits": 3
+                },
+                {
+                  "course_id": "11510CHE 415002",
+                  "department": "CHE",
+                  "title_zh": "程序設計",
+                  "title_en": "Process Design",
+                  "credits": 3
+                }
+              ]
+            }
+          },
+          {
+            "model_call": 2,
+            "raw_model_output": "{\"action\": \"finish\", \"course_ids\": [\"11510AES 470200\", \"11510BMES523500\", \"11510BMES544300\"], \"answer\": \"Here are three courses from different departments that align with your interests in technology and creative media: \\n\\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve complex environmental issues.\\n\\n2. BMES 523500 - Design and Application of Organ on a Chip and Bioartificial Organ: This course focuses on the design and application of microfluidic devices for biomedical research and applications.\\n\\n3. BMES 544300 - Design of Wearable Biomedical Electronic Device: This course teaches the design principles and techniques for creating wearable electronic devices used in healthcare.\"}",
+            "parsed_action": {
+              "action": "finish",
+              "course_ids": [
+                "11510AES 470200",
+                "11510BMES523500",
+                "11510BMES544300"
+              ],
+              "answer": "Here are three courses from different departments that align with your interests in technology and creative media: \n\n1. AES 470200 - Design Thinking for Sustainable Environmental Governance: This course explores how design thinking can be applied to solve complex environmental issues.\n\n2. BMES 523500 - Design and Application of Organ on a Chip and Bioartificial Organ: This course focuses on the design and application of microfluidic devices for biomedical research and applications.\n\n3. BMES 544300 - Design of Wearable Biomedical Electronic Device: This course teaches the design principles and techniques for creating wearable electronic devices used in healthcare."
+            },
+            "tool_name": null,
+            "tool_arguments": null,
+            "tool_observation": null
+          }
+        ]
+      }
+    },
+    "shared_blackboard": {
+      "student_request": "I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.",
+      "candidate_ids": [
+        "11510BME 504400",
+        "11510BME 505200",
+        "11510BMES233100",
+        "11510AES 470200",
+        "11510BMES523500",
+        "11510BMES544300"
+      ],
+      "candidates": {
+        "11510BME 504400": {
+          "course_id": "11510BME 504400",
+          "department": "BME",
+          "title_zh": "前瞻生物醫學技術概論",
+          "title_en": "Introduction of Frontier Biomedical Technology",
+          "credits": 2
+        },
+        "11510BME 505200": {
+          "course_id": "11510BME 505200",
+          "department": "BME",
+          "title_zh": "柔性生醫光電感測及技術應用",
+          "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+          "credits": 3
+        },
+        "11510BMES233100": {
+          "course_id": "11510BMES233100",
+          "department": "BMES",
+          "title_zh": "醫學工程與科技之專業英語",
+          "title_en": "English for Biomedical Engineering and Technology",
+          "credits": 1
+        },
+        "11510AES 470200": {
+          "course_id": "11510AES 470200",
+          "department": "AES",
+          "title_zh": "永續環境治理的設計思考",
+          "title_en": "Design Thinking for Sustainable Environmental Governance",
+          "credits": 3
+        },
+        "11510BMES523500": {
+          "course_id": "11510BMES523500",
+          "department": "BMES",
+          "title_zh": "器官晶片與人工器官設計與應用",
+          "title_en": "Design and Application of Organ on a Chip and Bioartificial Organ",
+          "credits": 3
+        },
+        "11510BMES544300": {
+          "course_id": "11510BMES544300",
+          "department": "BMES",
+          "title_zh": "穿戴式生醫電子裝置設計",
+          "title_en": "Design of Wearable Biomedical Electronic Device",
+          "credits": 3
+        }
+      },
+      "proposed_by": {
+        "11510BME 504400": [
+          "specialist_tech"
+        ],
+        "11510BME 505200": [
+          "specialist_tech"
+        ],
+        "11510BMES233100": [
+          "specialist_tech"
+        ],
+        "11510AES 470200": [
+          "specialist_creative_cross"
+        ],
+        "11510BMES523500": [
+          "specialist_creative_cross"
+        ],
+        "11510BMES544300": [
+          "specialist_creative_cross"
+        ]
+      },
+      "selected_ids": [
+        "11510BME 505200",
+        "11510AES 470200",
+        "11510BMES544300"
+      ],
+      "role_inputs": {
+        "specialist_tech": {
+          "system_prompt": "You are Specialist A (Core Technology & Computing Searcher) in a course advising team.\nYour responsibility is to search for real NTHU courses directly related to technology, computing, or artificial intelligence.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short keyword (e.g., query=\"computing\" or query=\"intelligence\") OR a SINGLE department code (e.g., department=\"CS\" or department=\"EECS\"). NEVER pass comma-separated keywords or multiple departments.\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+          "user_prompt": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses related to technology, computing, or AI.",
+          "allowed_tools": [
+            "search_courses",
+            "get_course"
+          ]
+        },
+        "specialist_creative_cross": {
+          "system_prompt": "You are Specialist B (Creative Media & Cross-Department Explorer) in a course advising team.\nYour responsibility is to search for real NTHU courses in creative media, design, arts, or interdisciplinary departments outside pure CS.\n\nRules:\n- You have a strict budget of at most TWO (2) model calls total:\n  * Turn 1: Call `search_courses` ONCE using a SINGLE short word like query=\"design\" or query=\"art\" (DO NOT search multi-word phrases like \"creative media\" which return 0 matches).\n  * Turn 2: Immediately finish using the real course IDs returned by Turn 1.\n- Ensure your candidates bring departmental diversity compared to core CS courses.\n- When finishing, return ONLY valid single-line JSON in this exact format (no raw newlines inside string values):\n  {\"action\": \"finish\", \"course_ids\": [\"<real_id_1>\", \"<real_id_2>\"], \"answer\": \"<concise single-line summary of proposed courses>\"}\n- Never invent or alter course IDs; use exact `course_id` strings returned by the tool observation.\n",
+          "user_prompt": "Student Request: I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\nSearch for 2 or 3 real NTHU courses in creative media, design, art, or other non-CS departments (already proposed IDs to diversify from: ['11510BME 504400', '11510BME 505200', '11510BMES233100']).",
+          "allowed_tools": [
+            "search_courses",
+            "get_course"
+          ]
+        },
+        "llm_manager": {
+          "system_prompt": "You are the LLM Manager of a three-role university course advising team.\nYou have NO search tools. You must select a final shortlist of THREE (3) distinct real courses strictly from the candidates on the Shared Blackboard.\n\nSelection Requirements:\n1. Select exactly 3 distinct course IDs from the provided candidate list.\n2. The 3 selected courses MUST span at least TWO (2) different departments.\n3. Do NOT invent, modify, or guess any course IDs not present in the Blackboard candidates.\n4. Provide a short single-line reason for each selected course based on the student's interests and Blackboard metadata.\n\nOutput Format:\nWhen finishing, return ONLY valid JSON in the required finish envelope:\n{\n  \"action\": \"finish\",\n  \"course_ids\": [\"<exact_id_1>\", \"<exact_id_2>\", \"<exact_id_3>\"],\n  \"answer\": {\n    \"selected_courses\": [\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"},\n      {\"course_id\": \"<exact_id_from_blackboard>\", \"department\": \"<dept>\", \"reason\": \"<short reason>\"}\n    ],\n    \"rejected_notes\": \"<brief explanation of why other candidates were not selected>\"\n  }\n}\n",
+          "user_prompt": "Review the Shared Blackboard candidates below and select the final 3 distinct courses across at least 2 departments:\n\n{\n  \"student_request\": \"I like technology and creative media. Suggest three real NTHU courses from at least two departments. Give a short reason for each choice.\",\n  \"candidates\": [\n    {\n      \"course_id\": \"11510BME 504400\",\n      \"department\": \"BME\",\n      \"title_zh\": \"前瞻生物醫學技術概論\",\n      \"title_en\": \"Introduction of Frontier Biomedical Technology\",\n      \"credits\": 2,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BME 505200\",\n      \"department\": \"BME\",\n      \"title_zh\": \"柔性生醫光電感測及技術應用\",\n      \"title_en\": \"Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES233100\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"醫學工程與科技之專業英語\",\n      \"title_en\": \"English for Biomedical Engineering and Technology\",\n      \"credits\": 1,\n      \"proposed_by\": [\n        \"specialist_tech\"\n      ]\n    },\n    {\n      \"course_id\": \"11510AES 470200\",\n      \"department\": \"AES\",\n      \"title_zh\": \"永續環境治理的設計思考\",\n      \"title_en\": \"Design Thinking for Sustainable Environmental Governance\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES523500\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"器官晶片與人工器官設計與應用\",\n      \"title_en\": \"Design and Application of Organ on a Chip and Bioartificial Organ\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    },\n    {\n      \"course_id\": \"11510BMES544300\",\n      \"department\": \"BMES\",\n      \"title_zh\": \"穿戴式生醫電子裝置設計\",\n      \"title_en\": \"Design of Wearable Biomedical Electronic Device\",\n      \"credits\": 3,\n      \"proposed_by\": [\n        \"specialist_creative_cross\"\n      ]\n    }\n  ]\n}",
+          "allowed_tools": []
+        }
+      }
+    },
+    "manager_decision": {
+      "model": "qwen3-14b",
+      "model_calls_used": 1,
+      "latency_sec": 9.455,
+      "raw_model_output": "{\n  \"action\": \"finish\",\n  \"course_ids\": [\"11510BME 505200\", \"11510AES 470200\", \"11510BMES544300\"],\n  \"answer\": {\n    \"selected_courses\": [\n      {\n        \"course_id\": \"11510BME 505200\",\n        \"department\": \"BME\",\n        \"reason\": \"This course combines flexible biomedical optoelectronic sensing with AI and BioMEMS sensors, aligning with the student's interest in technology and creative media.\"\n      },\n      {\n        \"course_id\": \"11510AES 470200\",\n        \"department\": \"AES\",\n        \"reason\": \"This course applies design thinking to sustainable environmental governance, offering a creative and interdisciplinary approach that complements the student's interests.\"\n      },\n      {\n        \"course_id\": \"11510BMES544300\",\n        \"department\": \"BMES\",\n        \"reason\": \"This course focuses on the design of wearable biomedical electronic devices, which bridges technology and creative media through practical application.\"\n      }\n    ],\n    \"rejected_notes\": \"Other candidates were either too specialized or did not span across at least two departments.\"\n  }\n}",
+      "parsed_decision": {
+        "selected_courses": [
+          {
+            "course_id": "11510BME 505200",
+            "department": "BME",
+            "reason": "This course combines flexible biomedical optoelectronic sensing with AI and BioMEMS sensors, aligning with the student's interest in technology and creative media."
+          },
+          {
+            "course_id": "11510AES 470200",
+            "department": "AES",
+            "reason": "This course applies design thinking to sustainable environmental governance, offering a creative and interdisciplinary approach that complements the student's interests."
+          },
+          {
+            "course_id": "11510BMES544300",
+            "department": "BMES",
+            "reason": "This course focuses on the design of wearable biomedical electronic devices, which bridges technology and creative media through practical application."
+          }
+        ],
+        "rejected_notes": "Other candidates were either too specialized or did not span across at least two departments."
+      },
+      "accepted_candidate_ids": [
+        "11510BME 505200",
+        "11510AES 470200",
+        "11510BMES544300"
+      ],
+      "rejected_candidate_ids": [
+        "11510BME 504400",
+        "11510BMES233100",
+        "11510BMES523500"
+      ]
+    },
+    "shortlist_verification": {
+      "passed": true,
+      "selected_count": 3,
+      "distinct_count": 3,
+      "departments_represented": [
+        "AES",
+        "BME",
+        "BMES"
+      ],
+      "department_count": 3,
+      "issues": [],
+      "verified_courses": [
+        {
+          "course_id": "11510BME 505200",
+          "department": "BME",
+          "title_zh": "柔性生醫光電感測及技術應用",
+          "title_en": "Flexible Biomedical Optoelectronic Sensing and Technology Applications (AI with BioMEMS sensors)",
+          "credits": 3
+        },
+        {
+          "course_id": "11510AES 470200",
+          "department": "AES",
+          "title_zh": "永續環境治理的設計思考",
+          "title_en": "Design Thinking for Sustainable Environmental Governance",
+          "credits": 3
+        },
+        {
+          "course_id": "11510BMES544300",
+          "department": "BMES",
+          "title_zh": "穿戴式生醫電子裝置設計",
+          "title_en": "Design of Wearable Biomedical Electronic Device",
+          "credits": 3
+        }
+      ]
+    }
+  }
+}
