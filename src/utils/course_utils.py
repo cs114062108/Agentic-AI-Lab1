@@ -28,6 +28,15 @@ def extract_department(course_id: str) -> str:
     match = re.match(r"^(?:\d{5})?\s*([A-Z]+)", cleaned_id)
     return match.group(1) if match else "UNKNOWN"
 
+# Parse optional integer capacity fields safely
+def _parse_int_or_str(val: object) -> int | str:
+    cleaned = _clean_text(val)
+    if not cleaned:
+        return ""
+    try:
+        return int(float(cleaned))
+    except (ValueError, TypeError):
+        return cleaned
 
 class _CourseCatalogCache:
     """Lazy-loaded in-memory index for cached NTHU course snapshot."""
@@ -83,10 +92,24 @@ class _CourseCatalogCache:
                 "title_zh": title_zh,
                 "title_en": title_en,
                 "credits": credits_val,
-                "room_time": room_time,
+                "capacity": _parse_int_or_str(rec.get("人限")),
+                "freshman_reserved": _parse_int_or_str(rec.get("新生保留人數")),
+                "ge_target": _clean_text(rec.get("通識對象")),
+                "ge_category": _clean_text(rec.get("通識類別")),
+                "language": _clean_text(rec.get("授課語言")),
+                "note": _clean_text(rec.get("備註")),
                 "cancelled": bool(cancel_note),
                 "cancel_note": cancel_note,
+                "room_time": room_time,
+                "instructor": _clean_text(rec.get("授課教師")),
+                "prerequisite_note": _clean_text(rec.get("擋修說明")),
+                "enrollment_restriction": _clean_text(rec.get("課程限制說明")),
+                "specialty_mapping": _clean_text(rec.get("第一二專長對應")),
+                "program_mapping": _clean_text(rec.get("學分學程對應")),
+                "no_add_drop_note": _clean_text(rec.get("不可加簽說明")),
+                "required_elective_note": _clean_text(rec.get("必選修說明")),
             }
+            
             courses.append(normalized)
             self._id_index[self.normalize_id_key(course_id)] = normalized
 

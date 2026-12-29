@@ -73,7 +73,10 @@ def search_courses(
 @cog.tool()
 def get_course(course_id: str) -> str:
     """
-    Retrieve full details (credits, room/time, cancellation status) for a single course by exact course_id.
+    Retrieve full details for a single course by exact course_id, including credits,
+    instructor, language, room/time, capacity, prerequisites, enrollment restrictions,
+    GE category/target, specialty/program mappings, required/elective notes, and
+    cancellation status.
     """
     cleaned_id = _clean_text(course_id)
     if not cleaned_id:
@@ -116,8 +119,8 @@ if __name__ == "__main__":
     print("\n--- Testing search_courses(query='環境微生物', department='AES') ---")
     print(search_courses(query="環境微生物", department="AES", limit=3))
 
-    print("\n--- Testing get_course('11510AES 450100') ---")
-    print(get_course("11510AES 450100"))
+    print("\n--- Testing get_course('11520CS  471000') ---")
+    print(get_course("11520CS  471000"))
     
     print("\n--- Testing search_courses(query='人工智慧', department='AIA') ---")
     print(search_courses(query="人工智慧", department="AIA", limit=3))

@@ -1,5 +1,8 @@
 # For customized scp
 
+course:
+	scp agent:~/Lab_114062108/data/raw_course_snapshot.json data/
+
 tool_preview:
 	scp agent:~/Lab_114062108/results/tool_schemas.json results/
 	scp agent:~/Lab_114062108/results/tool_instructions.md results/
