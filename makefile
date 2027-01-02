@@ -21,6 +21,12 @@ q3_result:
 	scp agent:~/Lab_114062108/results/q3_feasible_messages.json results/Lab1/
 	scp agent:~/Lab_114062108/results/q3_infeasible_messages.json results/Lab1/
 
+model_code:
+	scp lab1_model_compare.py agent:~/Lab_114062108/
+
+model_result:
+	scp agent:~/Lab_114062108/results/q2_model_comparison.json results/Lab1/
+
 agent:
 	scp src/agent/agent_service.py agent:~/Lab_114062108/src/chats/
 
