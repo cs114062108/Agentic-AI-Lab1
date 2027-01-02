@@ -8,16 +8,22 @@ tool_preview:
 	scp agent:~/Lab_114062108/results/tool_instructions.md results/
 
 q2_code:
+	scp lab1_q2_experiments.py agent:~/Lab_114062108/
+
+q2_result:
+	scp agent:~/Lab_114062108/results/q2_experiments.json results/Lab1/
+
+lab2_q2_code:
 	scp src/chats/chat_session.py agent:~/Lab_114062108/src/chats/
 	scp run_q2_team.py agent:~/Lab_114062108/
 
-q2_result:
+lab2_q2_result:
 	scp agent:~/Lab_114062108/results/q2_results.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q2_spec_a.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q2_spec_b.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q2_manager.json results/Lab2/
 
-q4_result:
+lab2_q4_result:
 	scp agent:~/Lab_114062108/results/q4_results.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q4_mixed_spec_a.json results/Lab2/
 	scp agent:~/Lab_114062108/results/q4_mixed_spec_b.json results/Lab2/

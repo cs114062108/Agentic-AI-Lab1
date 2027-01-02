@@ -1,0 +1,90 @@
+{
+  "experiment_controls": {
+    "model_name": "classroom-llm",
+    "temperature": 0.2,
+    "runs_per_prompt": 2,
+    "student_profile": {
+      "department": "EE",
+      "year": 2,
+      "completed_courses": [
+        "EE101",
+        "EE110",
+        "MATH110",
+        "CS101"
+      ],
+      "interests": [
+        "ai",
+        "programming"
+      ],
+      "min_credits": 9,
+      "max_credits": 15
+    },
+    "catalog_source": "src.utils.data_utils.load_courses() -> data/courses.csv"
+  },
+  "prompts": {
+    "baseline": "You are a university course-planning assistant.\nBased on the student profile and course catalog below, generate a valid course schedule in JSON format.\n\nRequired JSON format:\n{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"AI201\",\n      \"reason\": \"A short reason.\"\n    }\n  ],\n  \"total_credits\": 3,\n  \"explanation\": \"A short explanation.\"\n}\n\nStudent Profile:\n- Department: EE\n- Academic Year: 2\n- Completed Courses: EE101, EE110, MATH110, CS101\n- Interests: ai, programming\n- Credit Range: 9 to 15\n- Additional Requirement: Include at least one programming course.\n\nCourse Catalog:\ncourse_id | name | department | year | type | prerequisites | category | credits | difficulty | day | time\nEE101 | Circuit Theory | EE | 1 | required | None | circuit | 3 | medium | Mon | 10:00-12:00\nEE102 | Introduction to Electrical Engineering | EE | 1 | required | None | general | 2 | easy | Fri | 10:00-12:00\nEE110 | Logic Design | EE | 1 | required | None | hardware | 3 | medium | Tue | 13:00-16:00\nEE120 | Computer Programming for Engineers | EE | 1 | required | None | programming | 3 | easy | Wed | 10:00-12:00\nMATH110 | Calculus II | MATH | 1 | required | None | math | 3 | medium | Thu | 09:00-12:00\nCS101 | Python Programming | CS | 1 | elective | None | programming | 3 | easy | Wed | 10:00-12:00\nCS110 | Introduction to Computer Science | CS | 1 | elective | None | programming | 3 | easy | Mon | 13:00-16:00\nEE201 | Signals and Systems | EE | 2 | required | EE101 | signal | 3 | hard | Tue | 09:00-12:00\nEE202 | Electronics | EE | 2 | required | EE101 | electronics | 3 | hard | Mon | 13:00-16:00\nEE210 | Probability for Electrical Engineering | EE | 2 | required | MATH110 | math | 3 | medium | Fri | 10:00-13:00\nEE230 | Digital Systems | EE | 2 | elective | EE110 | hardware | 3 | medium | Tue | 13:00-16:00\nMATH210 | Linear Algebra | MATH | 2 | elective | None | math | 3 | medium | Thu | 10:00-12:00\nCS201 | Data Structures | CS | 2 | elective | CS101 | programming | 3 | medium | Wed | 11:00-13:00\nCS210 | Algorithms | CS | 2 | elective | CS201 | programming | 3 | hard | Tue | 10:00-13:00\nAI201 | Introduction to AI | EECS | 2 | elective | CS101 | ai | 3 | medium | Thu | 13:00-16:00\nEECS210 | Embedded System Design | EECS | 2 | elective | EE110;CS101 | embedded | 3 | medium | Fri | 13:00-16:00\nEE301 | Digital Signal Processing | EE | 3 | elective | EE201 | signal | 3 | hard | Mon | 10:00-13:00\nEE302 | Communication Systems | EE | 3 | elective | EE201;EE210 | communication | 3 | hard | Tue | 13:00-16:00\nAI301 | Machine Learning | EECS | 3 | elective | AI201;MATH210 | ai | 3 | hard | Fri | 14:00-17:00\nAI302 | Deep Learning | EECS | 3 | elective | AI301 | ai | 3 | hard | Wed | 13:00-16:00\nEECS301 | Computer Architecture | EECS | 3 | elective | EE230;CS201 | computer_systems | 3 | hard | Thu | 09:00-12:00\nEECS302 | Introduction to Computer Vision | EECS | 3 | elective | AI301 | ai | 3 | hard | Tue | 16:00-19:00\nEE401 | VLSI System Design | EE | 4 | elective | EE230 | hardware | 3 | hard | Mon | 13:00-16:00\nEE402 | Electrical Engineering Capstone | EE | 4 | required | EE301 | project | 3 | hard | Fri | 09:00-12:00\nEECS401 | AIoT System Project | EECS | 4 | elective | EECS210;AI301 | project | 3 | hard | Wed | 13:00-16:00\nEECS402 | EECS Capstone Project | EECS | 4 | required | EECS301 | project | 3 | hard | Fri | 10:00-13:00\nGE101 | Technology and Society | GE | 1 | elective | None | general | 2 | easy | Fri | 13:00-15:00\nPE101 | Physical Education | PE | 1 | elective | None | general | 1 | easy | Mon | 16:00-18:00\n",
+    "improved": "You are a strict university course-planning assistant.\nYour output will be parsed directly by `json.loads()` and verified by a Python validator.\n\nOutput Rules:\n1. Return ONLY a raw JSON object (NO markdown ```json fences, NO extra text before or after).\n2. Follow this exact schema:\n{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"<exact course_id from catalog>\",\n      \"reason\": \"<short reason referencing student interest or requirement>\"\n    }\n  ],\n  \"total_credits\": <exact integer sum of credits of selected_courses>,\n  \"explanation\": \"<short explanation confirming constraints are satisfied>\"\n}\n\nHard Constraints (check EVERY item before outputting):\n1. Use ONLY exact `course_id` values present in the Course Catalog below.\n2. Do NOT duplicate any course_id.\n3. Do NOT select any course already in Completed Courses: EE101, EE110, MATH110, CS101.\n4. Every prerequisite of a selected course MUST already be in Completed Courses (EE101, EE110, MATH110, CS101).\n   A course selected in the same schedule does NOT satisfy prerequisites.\n5. Include ALL uncompleted required courses for department=EE, recommended_year=2 (check type=='required').\n6. Include at least ONE course with category=='programming'.\n7. Ensure NO two selected courses overlap in day and start_time..end_time.\n8. Sum the credits of your selected_courses carefully and ensure total_credits is between 9 and 15.\n\nStudent Profile:\n- Department: EE\n- Academic Year: 2\n- Completed Courses: EE101, EE110, MATH110, CS101\n- Interests: ai, programming\n- Credit Range: 9 to 15\n\nCourse Catalog:\ncourse_id | name | department | year | type | prerequisites | category | credits | difficulty | day | time\nEE101 | Circuit Theory | EE | 1 | required | None | circuit | 3 | medium | Mon | 10:00-12:00\nEE102 | Introduction to Electrical Engineering | EE | 1 | required | None | general | 2 | easy | Fri | 10:00-12:00\nEE110 | Logic Design | EE | 1 | required | None | hardware | 3 | medium | Tue | 13:00-16:00\nEE120 | Computer Programming for Engineers | EE | 1 | required | None | programming | 3 | easy | Wed | 10:00-12:00\nMATH110 | Calculus II | MATH | 1 | required | None | math | 3 | medium | Thu | 09:00-12:00\nCS101 | Python Programming | CS | 1 | elective | None | programming | 3 | easy | Wed | 10:00-12:00\nCS110 | Introduction to Computer Science | CS | 1 | elective | None | programming | 3 | easy | Mon | 13:00-16:00\nEE201 | Signals and Systems | EE | 2 | required | EE101 | signal | 3 | hard | Tue | 09:00-12:00\nEE202 | Electronics | EE | 2 | required | EE101 | electronics | 3 | hard | Mon | 13:00-16:00\nEE210 | Probability for Electrical Engineering | EE | 2 | required | MATH110 | math | 3 | medium | Fri | 10:00-13:00\nEE230 | Digital Systems | EE | 2 | elective | EE110 | hardware | 3 | medium | Tue | 13:00-16:00\nMATH210 | Linear Algebra | MATH | 2 | elective | None | math | 3 | medium | Thu | 10:00-12:00\nCS201 | Data Structures | CS | 2 | elective | CS101 | programming | 3 | medium | Wed | 11:00-13:00\nCS210 | Algorithms | CS | 2 | elective | CS201 | programming | 3 | hard | Tue | 10:00-13:00\nAI201 | Introduction to AI | EECS | 2 | elective | CS101 | ai | 3 | medium | Thu | 13:00-16:00\nEECS210 | Embedded System Design | EECS | 2 | elective | EE110;CS101 | embedded | 3 | medium | Fri | 13:00-16:00\nEE301 | Digital Signal Processing | EE | 3 | elective | EE201 | signal | 3 | hard | Mon | 10:00-13:00\nEE302 | Communication Systems | EE | 3 | elective | EE201;EE210 | communication | 3 | hard | Tue | 13:00-16:00\nAI301 | Machine Learning | EECS | 3 | elective | AI201;MATH210 | ai | 3 | hard | Fri | 14:00-17:00\nAI302 | Deep Learning | EECS | 3 | elective | AI301 | ai | 3 | hard | Wed | 13:00-16:00\nEECS301 | Computer Architecture | EECS | 3 | elective | EE230;CS201 | computer_systems | 3 | hard | Thu | 09:00-12:00\nEECS302 | Introduction to Computer Vision | EECS | 3 | elective | AI301 | ai | 3 | hard | Tue | 16:00-19:00\nEE401 | VLSI System Design | EE | 4 | elective | EE230 | hardware | 3 | hard | Mon | 13:00-16:00\nEE402 | Electrical Engineering Capstone | EE | 4 | required | EE301 | project | 3 | hard | Fri | 09:00-12:00\nEECS401 | AIoT System Project | EECS | 4 | elective | EECS210;AI301 | project | 3 | hard | Wed | 13:00-16:00\nEECS402 | EECS Capstone Project | EECS | 4 | required | EECS301 | project | 3 | hard | Fri | 10:00-13:00\nGE101 | Technology and Society | GE | 1 | elective | None | general | 2 | easy | Fri | 13:00-15:00\nPE101 | Physical Education | PE | 1 | elective | None | general | 1 | easy | Mon | 16:00-18:00\n"
+  },
+  "summary": {
+    "baseline": {
+      "total_runs": 2,
+      "valid_runs": 0,
+      "pass_rate": 0.0
+    },
+    "improved": {
+      "total_runs": 2,
+      "valid_runs": 0,
+      "pass_rate": 0.0
+    }
+  },
+  "results": {
+    "baseline": [
+      {
+        "run_index": 1,
+        "raw_output": "```json\n{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required course for the second year in the EE department.\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required math course for the second year in the EE department.\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective programming course that fits the credit range and interests.\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"This schedule includes three courses (EE201, EE210, and CS201) that meet the academic requirements and fit the student's interests in AI and programming. The total credits are within the specified range.\"\n}\n```\n\n### Explanation:\n- **EE201 (Signals and Systems)**: This is a required course for the second year in the EE department.\n- **EE210 (Probability for Electrical Engineering)**: This is another required course for the second year in the EE department.\n- **CS201 (Data Structures)**: This is an elective programming course that aligns with the student's interest in programming and fits within the credit range.\n\nThe total credits for this schedule are 9, which falls within the specified range of 9 to 15.",
+        "validation": {
+          "valid": false,
+          "recalculated_total_credits": null,
+          "violations": [
+            "Invalid JSON: Expecting value (line 1, column 1)"
+          ]
+        }
+      },
+      {
+        "run_index": 2,
+        "raw_output": "```json\n{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required course for the EE major.\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required course for the EE major.\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective course that fits the credit range and interest in programming.\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"This schedule includes three courses (EE201, EE210, and CS201) that fulfill the required credits for the second year in the EE department while also aligning with the student's interest in programming.\"\n}\n```",
+        "validation": {
+          "valid": false,
+          "recalculated_total_credits": null,
+          "violations": [
+            "Invalid JSON: Expecting value (line 1, column 1)"
+          ]
+        }
+      }
+    ],
+    "improved": [
+      {
+        "run_index": 1,
+        "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Required for EE major and programming interest\"\n    },\n    {\n      \"course_id\": \"EE230\",\n      \"reason\": \"Elective with hardware focus\"\n    }\n  ],\n  \"total_credits\": 12,\n  \"explanation\": \"All selected courses are required for the EE major and do not overlap in schedules. The total credits sum up to 12, which falls within the required range.\"\n}",
+        "validation": {
+          "valid": false,
+          "recalculated_total_credits": 12,
+          "violations": [
+            "Required course(s) are missing: EE202."
+          ]
+        }
+      },
+      {
+        "run_index": 2,
+        "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Required for EE major and programming interest\"\n    },\n    {\n      \"course_id\": \"EE230\",\n      \"reason\": \"Elective and hardware focus\"\n    }\n  ],\n  \"total_credits\": 12,\n  \"explanation\": \"All selected courses are required for the EE major and satisfy all prerequisites. The courses do not overlap and the total credit hours fall within the specified range.\"\n}",
+        "validation": {
+          "valid": false,
+          "recalculated_total_credits": 12,
+          "violations": [
+            "Required course(s) are missing: EE202."
+          ]
+        }
+      }
+    ]
+  }
+}
