@@ -26,10 +26,15 @@
       "required_course_ids_override": null,
       "unavailable_times": null,
       "max_attempts": 4,
-      "attempts_used": 4,
-      "success": false,
-      "status_message": "Failed to produce a valid schedule within 4 attempts.",
-      "final_selected_course_ids": null,
+      "attempts_used": 2,
+      "success": true,
+      "status_message": "Valid schedule found on attempt 2.",
+      "final_selected_course_ids": [
+        "EE201",
+        "EE210",
+        "EE202",
+        "CS201"
+      ],
       "raw_messages_file": "q3_feasible_messages.json",
       "attempts": [
         {
@@ -39,7 +44,7 @@
             "EE210",
             "CS201"
           ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Programming course\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses are required for the EE major at year 2 and include a programming course. There are no overlapping times and the total credit hours fall within the specified range.\"\n}",
+          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Programming course\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses are required for the EE major at year 2 and have no overlapping times. The total credits sum up to 9, which falls within the specified range.\"\n}",
           "validation": {
             "valid": false,
             "recalculated_total_credits": 9,
@@ -47,56 +52,21 @@
               "Required course(s) are missing: EE202."
             ]
           },
-          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Required course(s) are missing: EE202.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
+          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Required course(s) are missing: EE202.\n\nRepair Strategy:\n- Do NOT drop valid required courses or programming courses just to make room for another course.\n- If your total credits are still below the maximum allowed, ADD the missing course instead of replacing an existing valid one.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
         },
         {
           "attempt": 2,
           "selected_course_ids": [
             "EE201",
             "EE210",
-            "EE202"
-          ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE202\",\n      \"reason\": \"Required for EE major\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses are required for the EE major at year 2 and include a programming course. There are no overlapping times and the total credit hours fall within the specified range.\"\n}",
-          "validation": {
-            "valid": false,
-            "recalculated_total_credits": 9,
-            "violations": [
-              "Additional constraint violated: the schedule must include at least one programming course."
-            ]
-          },
-          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Additional constraint violated: the schedule must include at least one programming course.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
-        },
-        {
-          "attempt": 3,
-          "selected_course_ids": [
-            "EE201",
-            "EE210",
+            "EE202",
             "CS201"
           ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Programming course\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses are required for the EE major at year 2 and include a programming course. There are no overlapping times and the total credit hours fall within the specified range.\"\n}",
+          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE202\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Programming course\"\n    }\n  ],\n  \"total_credits\": 12,\n  \"explanation\": \"All selected courses are required for the EE major at year 2 and have no overlapping times. The total credits sum up to 12, which falls within the specified range.\"\n}",
           "validation": {
-            "valid": false,
-            "recalculated_total_credits": 9,
-            "violations": [
-              "Required course(s) are missing: EE202."
-            ]
-          },
-          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Required course(s) are missing: EE202.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
-        },
-        {
-          "attempt": 4,
-          "selected_course_ids": [
-            "EE201",
-            "EE210",
-            "EE202"
-          ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 2\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE201\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE210\",\n      \"reason\": \"Required for EE major\"\n    },\n    {\n      \"course_id\": \"EE202\",\n      \"reason\": \"Required for EE major\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses are required for the EE major at year 2 and include a programming course. There are no overlapping times and the total credit hours fall within the specified range.\"\n}",
-          "validation": {
-            "valid": false,
-            "recalculated_total_credits": 9,
-            "violations": [
-              "Additional constraint violated: the schedule must include at least one programming course."
-            ]
+            "valid": true,
+            "recalculated_total_credits": 12,
+            "violations": []
           },
           "feedback_sent_to_llm": null
         }
@@ -154,7 +124,7 @@
             "CS210",
             "AI301"
           ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective choice in digital signal processing\"\n    },\n    {\n      \"course_id\": \"CS210\",\n      \"reason\": \"Elective choice in algorithms\"\n    },\n    {\n      \"course_id\": \"AI301\",\n      \"reason\": \"Elective choice in machine learning\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All prerequisites are met, no conflicts in schedules, and the total credits fall within the range of 6 to 15. AI301 is included, and Friday afternoon remains free.\"\n}",
+          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective course in digital signal processing, relevant to AI interest\"\n    },\n    {\n      \"course_id\": \"CS210\",\n      \"reason\": \"Elective course in algorithms, satisfies programming category requirement\"\n    },\n    {\n      \"course_id\": \"AI301\",\n      \"reason\": \"Elective course in machine learning, satisfies AI interest and prerequisite\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses have prerequisites met by completed courses. No conflicts in schedule and total credits fall within the range of 6 to 15. AI301 is included and Friday afternoon remains free.\"\n}",
           "validation": {
             "valid": false,
             "recalculated_total_credits": 9,
@@ -163,43 +133,40 @@
               "Unavailable-time constraint violated: 'AI301' (Fri 14:00-17:00) conflicts with 'Friday afternoon must remain free'."
             ]
           },
-          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Course 'CS210' has unsatisfied prerequisite(s): CS201.\n- Unavailable-time constraint violated: 'AI301' (Fri 14:00-17:00) conflicts with 'Friday afternoon must remain free'.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
+          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Course 'CS210' has unsatisfied prerequisite(s): CS201.\n- Unavailable-time constraint violated: 'AI301' (Fri 14:00-17:00) conflicts with 'Friday afternoon must remain free'.\n\nRepair Strategy:\n- Do NOT drop valid required courses or programming courses just to make room for another course.\n- If your total credits are still below the maximum allowed, ADD the missing course instead of replacing an existing valid one.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
         },
         {
           "attempt": 2,
           "selected_course_ids": [
             "EE301",
-            "EE230",
+            "CS201",
             "AI301"
           ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective choice in digital signal processing\"\n    },\n    {\n      \"course_id\": \"EE230\",\n      \"reason\": \"Elective choice in digital systems\"\n    },\n    {\n      \"course_id\": \"AI301\",\n      \"reason\": \"Elective choice in machine learning\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All prerequisites are met, no conflicts in schedules, and the total credits fall within the range of 6 to 15. AI301 is included, and Friday afternoon remains free.\"\n}",
+          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective course in digital signal processing, relevant to AI interest\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective course in data structures, satisfies programming category requirement\"\n    },\n    {\n      \"course_id\": \"AI301\",\n      \"reason\": \"Elective course in machine learning, satisfies AI interest and prerequisite\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses have prerequisites met by completed courses. No conflicts in schedule and total credits fall within the range of 6 to 15. AI301 is included and Friday afternoon remains free.\"\n}",
           "validation": {
             "valid": false,
             "recalculated_total_credits": 9,
             "violations": [
-              "Additional constraint violated: the schedule must include at least one programming course.",
               "Unavailable-time constraint violated: 'AI301' (Fri 14:00-17:00) conflicts with 'Friday afternoon must remain free'."
             ]
           },
-          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Additional constraint violated: the schedule must include at least one programming course.\n- Unavailable-time constraint violated: 'AI301' (Fri 14:00-17:00) conflicts with 'Friday afternoon must remain free'.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
+          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Unavailable-time constraint violated: 'AI301' (Fri 14:00-17:00) conflicts with 'Friday afternoon must remain free'.\n\nRepair Strategy:\n- Do NOT drop valid required courses or programming courses just to make room for another course.\n- If your total credits are still below the maximum allowed, ADD the missing course instead of replacing an existing valid one.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
         },
         {
           "attempt": 3,
           "selected_course_ids": [
             "EE301",
-            "CS201",
-            "AI302"
+            "CS201"
           ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective choice in digital signal processing\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective choice in data structures\"\n    },\n    {\n      \"course_id\": \"AI302\",\n      \"reason\": \"Elective choice in deep learning\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All prerequisites are met, no conflicts in schedules, and the total credits fall within the range of 6 to 15. AI302 is included, and Friday afternoon remains free.\"\n}",
+          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective course in digital signal processing, relevant to AI interest\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective course in data structures, satisfies programming category requirement\"\n    }\n  ],\n  \"total_credits\": 6,\n  \"explanation\": \"All selected courses have prerequisites met by completed courses. No conflicts in schedule and total credits fall within the range of 6 to 15. AI301 is not included as it conflicts with the Friday afternoon slot.\"\n}",
           "validation": {
             "valid": false,
-            "recalculated_total_credits": 9,
+            "recalculated_total_credits": 6,
             "violations": [
-              "Course 'AI302' has unsatisfied prerequisite(s): AI301.",
               "Required course(s) are missing: AI301."
             ]
           },
-          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 9\nValidation Violations:\n- Course 'AI302' has unsatisfied prerequisite(s): AI301.\n- Required course(s) are missing: AI301.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
+          "feedback_sent_to_llm": "Your previous schedule was REJECTED by the Python validator.\n\nRecalculated Total Credits: 6\nValidation Violations:\n- Required course(s) are missing: AI301.\n\nRepair Strategy:\n- Do NOT drop valid required courses or programming courses just to make room for another course.\n- If your total credits are still below the maximum allowed, ADD the missing course instead of replacing an existing valid one.\n\nPlease repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).\nReturn ONLY the corrected raw JSON object (no markdown fences, no extra text)."
         },
         {
           "attempt": 4,
@@ -208,7 +175,7 @@
             "CS201",
             "AI301"
           ],
-          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective choice in digital signal processing\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective choice in data structures\"\n    },\n    {\n      \"course_id\": \"AI301\",\n      \"reason\": \"Elective choice in machine learning\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All prerequisites are met, no conflicts in schedules, and the total credits fall within the range of 6 to 15. AI301 is included, and Friday afternoon remains free.\"\n}",
+          "raw_output": "{\n  \"student_profile\": {\n    \"department\": \"EE\",\n    \"year\": 3\n  },\n  \"selected_courses\": [\n    {\n      \"course_id\": \"EE301\",\n      \"reason\": \"Elective course in digital signal processing, relevant to AI interest\"\n    },\n    {\n      \"course_id\": \"CS201\",\n      \"reason\": \"Elective course in data structures, satisfies programming category requirement\"\n    },\n    {\n      \"course_id\": \"AI301\",\n      \"reason\": \"Elective course in machine learning, satisfies AI interest and prerequisite\"\n    }\n  ],\n  \"total_credits\": 9,\n  \"explanation\": \"All selected courses have prerequisites met by completed courses. No conflicts in schedule and total credits fall within the range of 6 to 15. AI301 is included and Friday afternoon remains free.\"\n}",
           "validation": {
             "valid": false,
             "recalculated_total_credits": 9,

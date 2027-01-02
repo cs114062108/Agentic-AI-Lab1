@@ -92,6 +92,10 @@ Recalculated Total Credits: {recalculated_credits}
 Validation Violations:
 {violations_text}
 
+Repair Strategy:
+- Do NOT drop valid required courses or programming courses just to make room for another course.
+- If your total credits are still below the maximum allowed, ADD the missing course instead of replacing an existing valid one.
+
 Please repair the schedule so that ALL constraints are satisfied (do NOT drop any required constraints or special requests).
 Return ONLY the corrected raw JSON object (no markdown fences, no extra text)."""
 
