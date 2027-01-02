@@ -359,6 +359,7 @@ class ChatSession:
                 if self.__use_native_tools and active_schemas:
                     api_kwargs["tools"] = active_schemas
                     api_kwargs["tool_choice"] = "auto"
+                Logger.info(f"Engaging chat with {len(active_schemas)} tools")
 
                 response: ChatCompletion = self.__client.chat.completions.create(**api_kwargs)
                 

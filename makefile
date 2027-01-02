@@ -13,6 +13,20 @@ q2_code:
 q2_result:
 	scp agent:~/Lab_114062108/results/q2_experiments.json results/Lab1/
 
+q3_code:
+	scp lab1_q3_agent.py agent:~/Lab_114062108/
+
+q3_result:
+	scp agent:~/Lab_114062108/results/q3_history.json results/Lab1/
+	scp agent:~/Lab_114062108/results/q3_feasible_messages.json results/Lab1/
+	scp agent:~/Lab_114062108/results/q3_infeasible_messages.json results/Lab1/
+
+agent:
+	scp src/agent/agent_service.py agent:~/Lab_114062108/src/chats/
+
+session:
+	scp src/chats/chat_session.py agent:~/Lab_114062108/src/chats/
+
 lab2_q2_code:
 	scp src/chats/chat_session.py agent:~/Lab_114062108/src/chats/
 	scp run_q2_team.py agent:~/Lab_114062108/
